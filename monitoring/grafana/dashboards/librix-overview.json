@@ -1,0 +1,46 @@
+{
+  "title": "LibriX Kafka & API Telemetry",
+  "uid": "librix-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Request Rate",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "rate(librix_http_requests_total[1m])", "legendFormat": "{{method}} {{path}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Kafka Events Produced vs Processed",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "rate(librix_kafka_events_produced_total[1m])", "legendFormat": "Produced {{topic}}"},
+        {"expr": "rate(librix_kafka_events_processed_total[1m])", "legendFormat": "Processed {{event_type}}"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Dead-Letter Events",
+      "gridPos": {"x": 0, "y": 8, "w": 6, "h": 6},
+      "targets": [
+        {"expr": "librix_kafka_dead_letter_total", "legendFormat": "DLQ Total"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP P95 Latency (s)",
+      "gridPos": {"x": 6, "y": 8, "w": 18, "h": 6},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(librix_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P95 Latency"}
+      ]
+    }
+  ]
+}

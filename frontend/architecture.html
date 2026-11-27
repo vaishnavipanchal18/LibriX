@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Kafka Architecture — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/animations.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html">Explore Books</a></li>
+        <li><a href="/architecture.html" class="active">Architecture</a></li>
+        <li><a href="/data-explorer.html">Data Explorer</a></li>
+        <li><a href="/about.html">About</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot"><a href="/auth/login.html" class="lx-btn lx-btn-primary lx-btn-sm">Login</a></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;">
+    <h1>Interactive Apache Kafka Architecture</h1>
+    <p style="color:var(--text-secondary);">Click any 3D pipeline node below to inspect its architectural responsibility. Live broker status reflects actual backend connectivity.</p>
+
+    <div class="lx-card" style="margin-bottom:1.5rem;">
+      <div id="kafka-3d-pipeline" style="height:360px;width:100%;"></div>
+      <div id="node-inspector" style="margin-top:1rem;padding:1rem;border-radius:12px;background:var(--bg-elevated);">
+        <strong>Click a 3D node</strong> to inspect its role in the LibriX streaming pipeline.
+      </div>
+    </div>
+
+    <div class="lx-grid-3">
+      <div class="lx-card lx-kpi-card">
+        <span class="lx-kpi-label">Kafka Broker Status</span>
+        <span class="lx-kpi-value" id="arch-kafka-status">Checking...</span>
+        <span class="lx-kpi-sub" id="arch-kafka-brokers">Live AdminClient check</span>
+      </div>
+      <div class="lx-card lx-kpi-card">
+        <span class="lx-kpi-label">Pending Outbox Events</span>
+        <span class="lx-kpi-value" id="arch-outbox-pending">--</span>
+        <span class="lx-kpi-sub">Retried automatically if broker is offline</span>
+      </div>
+      <div class="lx-card lx-kpi-card">
+        <span class="lx-kpi-label">Processed Unique Events</span>
+        <span class="lx-kpi-value" id="arch-processed">--</span>
+        <span class="lx-kpi-sub">Idempotent consumer deduplication</span>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    import { apiFetch, escapeHtml } from "/js/api.js";
+    import { initKafkaPipelineScene } from "/js/three-scenes.js";
+
+    initTheme();
+    hydrateNavbarAuth();
+
+    const descriptions = {
+      sources: "Official government & university datasets (Seattle, Princeton, SF, IMLS, India RRRLF) + live FastAPI library transactions.",
+      outbox: "PostgreSQL Transactional Outbox (streaming.outbox_events) guarantees zero lost analytics events during temporary Kafka outages.",
+      kafka: "Apache Kafka in KRaft mode with 3-partition topics (library.circulation.v1, library.historical.v1, library.dead-letter.v1).",
+      consumer: "Python Confluent Kafka consumers validate schemas, deduplicate by (event_id, consumer_group), and commit offsets manually after DB write.",
+      analytics: "PostgreSQL analytics schema + Scikit-learn/Statsmodels 75:25 ML models power real-time dashboards and forecasts.",
+    };
+
+    initKafkaPipelineScene("kafka-3d-pipeline", (node) => {
+      document.getElementById("node-inspector").innerHTML = `
+        <strong>${escapeHtml(node.label)}</strong>
+        <p style="margin:0.4rem 0 0;color:var(--text-secondary);">${escapeHtml(descriptions[node.key] || "")}</p>
+      `;
+    });
+
+    async function loadKafkaHealth() {
+      try {
+        const [h, m] = await Promise.all([apiFetch("/api/kafka/health"), apiFetch("/api/kafka/metrics")]);
+        document.getElementById("arch-kafka-status").textContent = h.connected ? "Connected" : "Disconnected";
+        document.getElementById("arch-kafka-brokers").textContent = h.connected ? `${h.broker_count} broker(s), ${h.topic_count} topics` : "Broker unreachable (Outbox retains events)";
+        document.getElementById("arch-outbox-pending").textContent = String(m.outbox_pending);
+        document.getElementById("arch-processed").textContent = String(m.raw_events_total);
+      } catch {
+        document.getElementById("arch-kafka-status").textContent = "Backend Offline";
+      }
+    }
+    loadKafkaHealth();
+  </script>
+</body>
+</html>

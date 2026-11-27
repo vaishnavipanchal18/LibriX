@@ -1,0 +1,100 @@
+{
+  "dataset_source": "seattle_checkouts_monthly.csv",
+  "split_strategy": "chronological_75_25",
+  "train_count": 78,
+  "test_count": 26,
+  "anomalies_in_test_period": [
+    {
+      "period": "2024-07",
+      "observed_value": 108434.0,
+      "expected_value": 92448.67,
+      "anomaly_score": 0.0305,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2024-08",
+      "observed_value": 133625.0,
+      "expected_value": 99396.67,
+      "anomaly_score": 0.0228,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2024-12",
+      "observed_value": 184160.0,
+      "expected_value": 162142.67,
+      "anomaly_score": 0.0437,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2025-01",
+      "observed_value": 195553.0,
+      "expected_value": 177292.67,
+      "anomaly_score": 0.0552,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-01",
+      "observed_value": 215797.0,
+      "expected_value": 193904.0,
+      "anomaly_score": 0.0851,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-02",
+      "observed_value": 172302.0,
+      "expected_value": 191902.33,
+      "anomaly_score": 0.0211,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-03",
+      "observed_value": 200517.0,
+      "expected_value": 196205.33,
+      "anomaly_score": 0.0537,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-06",
+      "observed_value": 199412.0,
+      "expected_value": 198285.67,
+      "anomaly_score": 0.0049,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-07",
+      "observed_value": 215371.0,
+      "expected_value": 206593.33,
+      "anomaly_score": 0.0026,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    },
+    {
+      "period": "2026-08",
+      "observed_value": 223149.0,
+      "expected_value": 212644.0,
+      "anomaly_score": 0.0136,
+      "split_name": "test_25",
+      "is_injected_test": false,
+      "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+    }
+  ],
+  "injected_spike_detected": true,
+  "artifact_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/trained_models/isolation_forest_anomaly.joblib"
+}

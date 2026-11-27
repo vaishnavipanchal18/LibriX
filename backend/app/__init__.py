@@ -1,0 +1,1 @@
+"""LibriX FastAPI application package."""

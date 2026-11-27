@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibriX — Transforming Library Data into Intelligent Decisions</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/animations.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="lx-skip-link">Skip to content</a>
+
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand">
+        <span class="lx-brand-badge">LX</span>
+        <span>LibriX</span>
+      </a>
+      <ul class="lx-nav-links" id="main-nav-links">
+        <li><a href="/index.html" class="active">Home</a></li>
+        <li><a href="/explore.html">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/data-explorer.html">Data Explorer</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot" style="display:flex;gap:0.5rem;">
+          <a href="/auth/login.html" class="lx-btn lx-btn-outline lx-btn-sm">Login</a>
+          <a href="/auth/register.html" class="lx-btn lx-btn-primary lx-btn-sm">Register</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="container-librix" style="padding:3.5rem 1.5rem 2.5rem;">
+      <div class="lx-grid-2" style="align-items:center;gap:2.5rem;">
+        <div class="lx-reveal">
+          <span class="lx-badge lx-badge-live" style="margin-bottom:1rem;">
+            <span class="lx-dot lx-dot-live lx-pulse"></span>
+            Apache Kafka + PostgreSQL + 75:25 ML
+          </span>
+          <h1 style="font-size:clamp(2.2rem,4vw,3.4rem);line-height:1.12;margin-bottom:1.1rem;">
+            Transforming Library Data into Intelligent Decisions.
+          </h1>
+          <p style="font-size:1.08rem;color:var(--text-secondary);margin-bottom:1.8rem;">
+            Discover how LibriX combines real-time event streaming, large-scale library analytics and machine learning to build the next generation of intelligent libraries.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.85rem;">
+            <a href="/explore.html" class="lx-btn lx-btn-primary">Explore LibriX</a>
+            <a href="/data-explorer.html" class="lx-btn lx-btn-outline">View Live Analytics</a>
+            <a href="/architecture.html" class="lx-btn lx-btn-outline">3D Kafka Pipeline</a>
+          </div>
+        </div>
+
+        <div class="lx-hero-canvas-wrap lx-reveal" id="hero-3d-book" aria-label="Interactive 3D open book and streaming data particles"></div>
+      </div>
+    </section>
+
+    <!-- Platform Live KPIs -->
+    <section class="container-librix" style="padding:1.5rem 1.5rem 3rem;">
+      <div class="lx-grid-4">
+        <div class="lx-card lx-kpi-card lx-reveal">
+          <span class="lx-kpi-label">Catalog Titles</span>
+          <span class="lx-kpi-value" id="kpi-books">--</span>
+          <span class="lx-kpi-sub">Operational PostgreSQL catalog</span>
+        </div>
+        <div class="lx-card lx-kpi-card lx-reveal">
+          <span class="lx-kpi-label">Physical Copies</span>
+          <span class="lx-kpi-value" id="kpi-copies">--</span>
+          <span class="lx-kpi-sub">Tracked by unique barcode &amp; rack</span>
+        </div>
+        <div class="lx-card lx-kpi-card lx-reveal">
+          <span class="lx-kpi-label">Official Datasets</span>
+          <span class="lx-kpi-value" id="kpi-datasets">--</span>
+          <span class="lx-kpi-sub">Seattle, Princeton, SF, IMLS, India RRRLF</span>
+        </div>
+        <div class="lx-card lx-kpi-card lx-reveal">
+          <span class="lx-kpi-label">Streamed Events</span>
+          <span class="lx-kpi-value" id="kpi-events">--</span>
+          <span class="lx-kpi-sub">Idempotent Kafka -&gt; Analytics</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Digital Bookshelf Carousel -->
+    <section class="container-librix" style="padding:1rem 1.5rem 3.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+        <div>
+          <h2 style="margin-bottom:0.25rem;">Digital Bookshelf</h2>
+          <p style="margin:0;color:var(--text-secondary);">Real catalog titles seeded from official Seattle &amp; Princeton collections</p>
+        </div>
+        <a href="/explore.html" class="lx-btn lx-btn-outline lx-btn-sm">Browse All</a>
+      </div>
+      <div id="featured-books-grid" class="lx-grid-4"></div>
+    </section>
+
+    <!-- Core Architecture & Capabilities -->
+    <section class="container-librix" style="padding:1rem 1.5rem 3rem;">
+      <h2 style="margin-bottom:1.25rem;">Big Data, Streaming &amp; ML Capabilities</h2>
+      <div class="lx-grid-3">
+        <div class="lx-card lx-reveal">
+          <span class="lx-badge lx-badge-primary">Event Streaming</span>
+          <h3 style="margin-top:0.75rem;">Transactional Outbox + Kafka</h3>
+          <p style="color:var(--text-secondary);">Every live loan, return, and reservation commits atomically in PostgreSQL and publishes asynchronously through Apache Kafka (KRaft mode) with idempotent deduplication.</p>
+        </div>
+        <div class="lx-card lx-reveal">
+          <span class="lx-badge lx-badge-live">Official Provenance</span>
+          <h3 style="margin-top:0.75rem;">6 Verified Global Sources</h3>
+          <p style="color:var(--text-secondary);">Processes genuine datasets from Seattle Public Library, Princeton Shakespeare &amp; Company, San Francisco Public Library, US IMLS, and India RRRLF.</p>
+        </div>
+        <div class="lx-card lx-reveal">
+          <span class="lx-badge lx-badge-success">75:25 ML Split</span>
+          <h3 style="margin-top:0.75rem;">Forecasting &amp; Recommendations</h3>
+          <p style="color:var(--text-secondary);">Chronological 75:25 demand forecasting, Isolation Forest anomaly detection, TF-IDF cosine recommendations, and explainable inventory purchase scoring.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lx-footer">
+    <div class="container-librix lx-footer-grid">
+      <div>
+        <strong style="color:var(--text-primary);font-size:1.1rem;">LibriX</strong>
+        <p>Large-Scale Library Systems Data Processing and Trend Analysis Using Apache Kafka.</p>
+      </div>
+      <div>
+        <strong style="color:var(--text-primary);">Platform</strong>
+        <ul style="list-style:none;padding:0;margin:0.5rem 0;">
+          <li><a href="/explore.html">Explore Books</a></li>
+          <li><a href="/architecture.html">Architecture</a></li>
+          <li><a href="/data-explorer.html">Data Explorer</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color:var(--text-primary);">Portals</strong>
+        <ul style="list-style:none;padding:0;margin:0.5rem 0;">
+          <li><a href="/student/dashboard.html">Student Portal</a></li>
+          <li><a href="/librarian/dashboard.html">Librarian Portal</a></li>
+          <li><a href="/admin/dashboard.html">Admin Intelligence</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color:var(--text-primary);">Project</strong>
+        <ul style="list-style:none;padding:0;margin:0.5rem 0;">
+          <li><a href="/about.html">Methodology</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    import { apiFetch, escapeHtml } from "/js/api.js";
+    import { initHeroBookScene } from "/js/three-scenes.js";
+    import { initAnimations, animateCounter } from "/js/animations.js";
+
+    initTheme();
+    hydrateNavbarAuth();
+    initAnimations();
+    initHeroBookScene("hero-3d-book");
+
+    async function loadHomeStats() {
+      try {
+        const ov = await apiFetch("/api/analytics/overview");
+        animateCounter(document.getElementById("kpi-books"), ov.operational.total_books);
+        animateCounter(document.getElementById("kpi-copies"), ov.operational.total_copies);
+        animateCounter(document.getElementById("kpi-datasets"), ov.streaming.datasets_registered);
+        animateCounter(document.getElementById("kpi-events"), ov.streaming.processed_events);
+      } catch {
+        // Backend offline graceful display
+      }
+
+      try {
+        const data = await apiFetch("/api/books?page_size=4");
+        const grid = document.getElementById("featured-books-grid");
+        if (!data.items.length) {
+          grid.innerHTML = `<div class="lx-empty-state">No books found in catalog.</div>`;
+          return;
+        }
+        grid.innerHTML = data.items
+          .map(
+            (b) => `
+          <a href="/book-details.html?id=${b.id}" class="lx-card lx-3d-tilt" style="text-decoration:none;color:inherit;">
+            <div class="lx-book-cover">
+              <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
+              <strong style="margin-top:0.5rem;font-size:1rem;color:var(--text-primary);">${escapeHtml(b.title.slice(0, 64))}</strong>
+            </div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);">${escapeHtml((b.authors || []).join(", ") || "Unknown Author")}</div>
+            <div style="margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;">
+              <span class="lx-badge ${b.available_copies > 0 ? "lx-badge-success" : "lx-badge-warning"}">${b.available_copies}/${b.total_copies} available</span>
+              <span style="font-size:0.8rem;color:var(--accent-primary);">View -&gt;</span>
+            </div>
+          </a>`
+          )
+          .join("");
+      } catch {
+        document.getElementById("featured-books-grid").innerHTML = `<div class="lx-empty-state">Connect backend API to browse live catalog.</div>`;
+      }
+    }
+    loadHomeStats();
+  </script>
+</body>
+</html>

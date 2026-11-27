@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/data-explorer.html">Data Explorer</a></li>
+        <li><a href="/about.html" class="active">About</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot"><a href="/auth/login.html" class="lx-btn lx-btn-primary lx-btn-sm">Login</a></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;">
+    <h1>About LibriX</h1>
+    <p style="color:var(--text-secondary);max-width:780px;">
+      <strong>Academic Title:</strong> Large-Scale Library Systems Data Processing and Trend Analysis Using Apache Kafka.
+    </p>
+
+    <div class="lx-grid-2" style="margin-top:1.5rem;">
+      <div class="lx-card">
+        <h3>Problem Statement &amp; Objectives</h3>
+        <p style="color:var(--text-secondary);">Traditional library management systems focus only on CRUD book storage and basic lending records, lacking continuous analytical pipelines and predictive demand intelligence. LibriX pairs ACID PostgreSQL transactions with a Transactional Outbox + Apache Kafka streaming backbone.</p>
+      </div>
+      <div class="lx-card">
+        <h3>BDT &amp; DevOps Methodology</h3>
+        <p style="color:var(--text-secondary);">Demonstrates KRaft-mode Kafka topics, 3-partition parallelism, manual offset commits, idempotent deduplication, dead-letter routing, Docker Compose orchestration, GitHub Actions CI/CD, Prometheus/Grafana observability, and mandatory 75:25 ML evaluation.</p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    initTheme();
+    hydrateNavbarAuth();
+  </script>
+</body>
+</html>

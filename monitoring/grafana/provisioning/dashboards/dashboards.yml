@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "LibriX Dashboards"
+    orgId: 1
+    folder: "LibriX"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: librix-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEPLOYMENT_MODE
+        value: cloud
+      - key: ENABLE_EMBEDDED_WORKER
+        value: "true"
+      - key: ENABLE_HEAVY_BENCHMARKS
+        value: "false"
+      - key: ENABLE_ML_TRAINING
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SSL
+      - key: KAFKA_SSL_CA_PATH
+        sync: false
+      - key: KAFKA_SSL_CERT_PATH
+        sync: false
+      - key: KAFKA_SSL_KEY_PATH
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

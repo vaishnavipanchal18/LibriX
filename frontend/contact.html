@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html" class="active">Contact</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot"><a href="/auth/login.html" class="lx-btn lx-btn-primary lx-btn-sm">Login</a></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;max-width:760px;">
+    <h1>Project Contact &amp; Repository</h1>
+    <div class="lx-card" style="margin-top:1.25rem;">
+      <p><strong>Project:</strong> LibriX — Intelligent Library &amp; Kafka Analytics Platform</p>
+      <p><strong>GitHub Repository:</strong> <a href="https://github.com/vaishnavipanchal18/LibriX" target="_blank" rel="noopener">github.com/vaishnavipanchal18/LibriX</a></p>
+      <p style="color:var(--text-secondary);">For hackathon evaluation or academic review, use the Admin, Librarian, or Student portals or inspect the interactive Swagger API documentation at <code>/docs</code>.</p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    initTheme();
+    hydrateNavbarAuth();
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+/* =============================================================================
+   LibriX Design Tokens — Dark & Light Themes
+   ============================================================================= */
+
+:root,
+[data-theme="dark"] {
+  --bg-main: #080C17;
+  --bg-secondary: #111B30;
+  --bg-card: rgba(17, 27, 48, 0.82);
+  --bg-elevated: #17233D;
+  --bg-glass: rgba(17, 27, 48, 0.65);
+
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+
+  --accent-primary: #6366F1;
+  --accent-secondary: #A855F7;
+  --accent-live: #06B6D4;
+  --accent-success: #10B981;
+  --accent-warning: #F59E0B;
+  --accent-danger: #EF4444;
+
+  --border-color: rgba(148, 163, 184, 0.16);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --glow-primary: 0 0 24px rgba(99, 102, 241, 0.25);
+}
+
+[data-theme="light"] {
+  --bg-main: #F8FAFC;
+  --bg-secondary: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #F1F5F9;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --accent-primary: #4F46E5;
+  --accent-secondary: #7C3AED;
+  --accent-live: #0891B2;
+  --accent-success: #059669;
+  --accent-warning: #D97706;
+  --accent-danger: #DC2626;
+
+  --border-color: #E2E8F0;
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --glow-primary: 0 0 20px rgba(79, 70, 229, 0.14);
+}

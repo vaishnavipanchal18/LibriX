@@ -1,0 +1,30 @@
+{
+  "dataset_source": "sf_library_usage.csv",
+  "split_strategy": "random_75_25_split_seed_42",
+  "train_count": 45000,
+  "test_count": 15000,
+  "silhouette_score_test_25": 0.911,
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "avg_checkouts": 21.7,
+      "avg_renewals": 14.0
+    },
+    {
+      "cluster_id": 1,
+      "avg_checkouts": 2357.9,
+      "avg_renewals": 1497.7
+    },
+    {
+      "cluster_id": 2,
+      "avg_checkouts": 792.8,
+      "avg_renewals": 454.0
+    },
+    {
+      "cluster_id": 3,
+      "avg_checkouts": 4412.9,
+      "avg_renewals": 5040.2
+    }
+  ],
+  "artifact_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/trained_models/patron_kmeans.joblib"
+}

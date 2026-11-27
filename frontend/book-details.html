@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Details — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html" class="active">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/data-explorer.html">Data Explorer</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot" style="display:flex;gap:0.5rem;">
+          <a href="/auth/login.html" class="lx-btn lx-btn-outline lx-btn-sm">Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;">
+    <a href="/explore.html" style="display:inline-block;margin-bottom:1rem;">&larr; Back to Catalog</a>
+    <div id="book-detail-root">Loading book details...</div>
+
+    <section style="margin-top:3rem;">
+      <h2>Related Book Recommendations (TF-IDF Cosine Similarity)</h2>
+      <div id="related-books-grid" class="lx-grid-3" style="margin-top:1rem;"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    import { apiFetch, escapeHtml, showToast } from "/js/api.js";
+
+    initTheme();
+    hydrateNavbarAuth();
+
+    const params = new URLSearchParams(window.location.search);
+    const bookId = params.get("id");
+
+    async function loadBook() {
+      const root = document.getElementById("book-detail-root");
+      if (!bookId) {
+        root.innerHTML = `<div class="lx-empty-state">No book ID specified.</div>`;
+        return;
+      }
+      try {
+        const b = await apiFetch(`/api/books/${bookId}`);
+        root.innerHTML = `
+          <div class="lx-card">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+              <div style="flex:2;min-width:260px;">
+                <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
+                <h1 style="margin-top:0.75rem;">${escapeHtml(b.title)}</h1>
+                <p style="color:var(--text-secondary);">By <strong>${escapeHtml((b.authors || []).join(", ") || "Unknown")}</strong></p>
+                <p style="color:var(--text-secondary);">${escapeHtml(b.description || "No description provided.")}</p>
+                <p style="font-size:0.86rem;color:var(--text-muted);">
+                  ISBN: ${escapeHtml(b.isbn || "N/A")} • Publisher: ${escapeHtml(b.publisher || "N/A")} • Year: ${b.publication_year || "N/A"}
+                </p>
+                <div style="display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap;">
+                  <button id="reserve-btn" class="lx-btn lx-btn-primary">Reserve Book</button>
+                  <button id="wishlist-btn" class="lx-btn lx-btn-outline">Add to Wishlist</button>
+                </div>
+              </div>
+              <div style="flex:1;min-width:240px;">
+                <h3>Physical Copies (${b.available_copies}/${b.total_copies} Available)</h3>
+                <div class="lx-table-wrap">
+                  <table class="lx-table">
+                    <thead><tr><th>Barcode</th><th>Shelf</th><th>Status</th></tr></thead>
+                    <tbody>
+                      ${(b.copies || [])
+                        .map(
+                          (c) => `<tr><td class="font-mono">${escapeHtml(c.barcode)}</td><td>${escapeHtml(c.shelf_number || "-")} / ${escapeHtml(c.rack_number || "-")}</td><td><span class="lx-badge ${c.status === "available" ? "lx-badge-success" : "lx-badge-warning"}">${escapeHtml(c.status)}</span></td></tr>`
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lx-card" style="margin-top:1.5rem;">
+            <h3>Member Reviews</h3>
+            <form id="review-form" style="display:flex;gap:0.75rem;margin:1rem 0;flex-wrap:wrap;">
+              <select id="rev-rating" class="lx-select" style="width:140px;">
+                <option value="5">5 Stars</option>
+                <option value="4">4 Stars</option>
+                <option value="3">3 Stars</option>
+                <option value="2">2 Stars</option>
+                <option value="1">1 Star</option>
+              </select>
+              <input id="rev-comment" class="lx-input" style="flex:1;min-width:220px;" placeholder="Write a review..." />
+              <button type="submit" class="lx-btn lx-btn-primary lx-btn-sm">Submit Review</button>
+            </form>
+            <div>
+              ${(b.reviews || []).length ? b.reviews.map((r) => `<div style="padding:0.6rem 0;border-top:1px solid var(--border-color);"><strong>${escapeHtml(r.user_name)}</strong> (${r.rating}/5) — ${escapeHtml(r.comment || "")}</div>`).join("") : `<p style="color:var(--text-muted);">No reviews yet.</p>`}
+            </div>
+          </div>
+        `;
+
+        document.getElementById("reserve-btn").addEventListener("click", async () => {
+          try {
+            const res = await apiFetch("/api/reservations", {
+              method: "POST",
+              body: JSON.stringify({ book_id: Number(bookId) }),
+            });
+            showToast(`Reserved! Queue position: #${res.queue_position}`, "success");
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+
+        document.getElementById("wishlist-btn").addEventListener("click", async () => {
+          try {
+            await apiFetch(`/api/books/${bookId}/wishlist`, { method: "POST" });
+            showToast("Added to your wishlist!", "success");
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+
+        document.getElementById("review-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await apiFetch(`/api/books/${bookId}/reviews`, {
+              method: "POST",
+              body: JSON.stringify({
+                rating: Number(document.getElementById("rev-rating").value),
+                comment: document.getElementById("rev-comment").value,
+              }),
+            });
+            showToast("Review submitted!", "success");
+            loadBook();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      } catch (err) {
+        root.innerHTML = `<div class="lx-empty-state">Error: ${escapeHtml(err.message)}</div>`;
+      }
+
+      try {
+        const recData = await apiFetch(`/api/ml/recommendations?book_id=${bookId}&top_k=3`);
+        const grid = document.getElementById("related-books-grid");
+        grid.innerHTML = (recData.recommendations || []).length
+          ? recData.recommendations
+              .map(
+                (r) => `<a href="/book-details.html?id=${r.book_id}" class="lx-card" style="text-decoration:none;color:inherit;">
+                  <span class="lx-badge lx-badge-primary">Score: ${r.similarity_score ?? "-"}</span>
+                  <h4 style="margin-top:0.65rem;">${escapeHtml(r.title)}</h4>
+                  <p style="font-size:0.84rem;color:var(--text-secondary);margin:0;">${escapeHtml(r.reason)}</p>
+                </a>`
+              )
+              .join("")
+          : `<div class="lx-empty-state">No related recommendations available yet.</div>`;
+      } catch {}
+    }
+
+    loadBook();
+  </script>
+</body>
+</html>

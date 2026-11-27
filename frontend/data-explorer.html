@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Data Explorer — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/data-explorer.html" class="active">Data Explorer</a></li>
+        <li><a href="/about.html">About</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot"><a href="/auth/login.html" class="lx-btn lx-btn-primary lx-btn-sm">Login</a></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <div>
+        <h1>Public Library Data Explorer</h1>
+        <p style="color:var(--text-secondary);margin:0;">Aggregate-only official statistics and 75:25 ML forecasts. Never mixes simulation data into historical research.</p>
+      </div>
+      <select id="mode-select" class="lx-select" style="width:200px;">
+        <option value="HISTORICAL">HISTORICAL (Official)</option>
+        <option value="LIVE">LIVE (LibriX App)</option>
+        <option value="SIMULATION">SIMULATION (Benchmarks)</option>
+      </select>
+    </div>
+
+    <div class="lx-grid-2" style="margin-bottom:1.5rem;">
+      <div class="lx-card">
+        <h3>Monthly Circulation Trends</h3>
+        <div id="trend-chart" class="lx-chart-box"></div>
+      </div>
+      <div class="lx-card">
+        <h3>Top Subject Categories</h3>
+        <div id="category-chart" class="lx-chart-box"></div>
+      </div>
+    </div>
+
+    <div class="lx-grid-2" style="margin-bottom:1.5rem;">
+      <div class="lx-card">
+        <h3>ML Demand Forecast (75:25 Chronological Split)</h3>
+        <div id="forecast-chart" class="lx-chart-box"></div>
+      </div>
+      <div class="lx-card">
+        <h3>India State-Wise Public Libraries (RRRLF / PIB)</h3>
+        <div id="india-chart" class="lx-chart-box"></div>
+      </div>
+    </div>
+
+    <div class="lx-card">
+      <h3>Verified Official Dataset Registry</h3>
+      <div class="lx-table-wrap" style="margin-top:1rem;">
+        <table class="lx-table">
+          <thead><tr><th>Dataset</th><th>Publisher</th><th>Period</th><th>Verified Rows</th><th>License</th></tr></thead>
+          <tbody id="datasets-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    import { apiFetch, escapeHtml } from "/js/api.js";
+    import { renderTrendChart, renderCategoryChart, renderForecastChart, renderIndiaStateChart } from "/js/charts.js";
+
+    initTheme();
+    hydrateNavbarAuth();
+
+    async function loadExplorer() {
+      const mode = document.getElementById("mode-select").value;
+      try {
+        const [trends, cats, forecast, india, datasets] = await Promise.all([
+          apiFetch(`/api/analytics/trends?mode=${mode}&granularity=monthly`),
+          apiFetch(`/api/analytics/categories?mode=${mode}`),
+          apiFetch("/api/ml/forecast"),
+          apiFetch("/api/analytics/institutions?country=India"),
+          apiFetch("/api/datasets"),
+        ]);
+        renderTrendChart(document.getElementById("trend-chart"), trends.series, `${mode} Checkouts`);
+        renderCategoryChart(document.getElementById("category-chart"), cats);
+        renderForecastChart(document.getElementById("forecast-chart"), forecast);
+        renderIndiaStateChart(document.getElementById("india-chart"), india);
+
+        document.getElementById("datasets-tbody").innerHTML = datasets
+          .map(
+            (d) => `<tr>
+              <td><a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">${escapeHtml(d.name)}</a></td>
+              <td>${escapeHtml(d.publisher)}</td>
+              <td>${escapeHtml(d.reporting_period || "-")}</td>
+              <td class="font-mono">${(d.verified_row_count || 0).toLocaleString()}</td>
+              <td>${escapeHtml(d.license)}</td>
+            </tr>`
+          )
+          .join("");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById("mode-select").addEventListener("change", loadExplorer);
+    loadExplorer();
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / frontend tooling
+node_modules/
+
+# Datasets (raw and large processed files are excluded from GitHub)
+datasets/raw/
+datasets/processed/
+*.parquet
+*.zip
+
+# Secrets and keys
+*.pem
+*.key
+*.crt
+*.p12
+
+# Logs
+*.log
+logs/
+
+# ML large artifacts (keep small verified evaluation summaries; exclude raw heavy binaries if needed)
+machine_learning/trained_models/*.joblib
+machine_learning/trained_models/*.pkl
+
+# OS & IDEs
+.DS_Store
+.idea/
+.vscode/

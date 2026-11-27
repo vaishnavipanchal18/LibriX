@@ -1,0 +1,49 @@
+/* =============================================================================
+   LibriX Responsive Breakpoints (Desktop, Tablet, Mobile)
+   ============================================================================= */
+
+@media (max-width: 1080px) {
+  .lx-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .lx-grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .lx-footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 860px) {
+  .lx-dash-shell {
+    grid-template-columns: 1fr;
+  }
+  .lx-sidebar {
+    position: relative;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .lx-nav-links {
+    display: none;
+  }
+  .lx-nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    background: var(--bg-secondary);
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .lx-grid-4,
+  .lx-grid-3,
+  .lx-grid-2,
+  .lx-footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .lx-dash-content {
+    padding: 1rem;
+  }
+}

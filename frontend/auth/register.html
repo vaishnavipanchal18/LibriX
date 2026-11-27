@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:3.5rem 1.5rem;max-width:480px;">
+    <div class="lx-card">
+      <h1>Student Registration</h1>
+      <p style="color:var(--text-secondary);font-size:0.9rem;">Public registration creates a Student/Member account.</p>
+
+      <form id="reg-form" style="display:flex;flex-direction:column;gap:0.9rem;margin-top:1.25rem;">
+        <div>
+          <label for="full_name" style="font-size:0.85rem;">Full Name</label>
+          <input id="full_name" class="lx-input" type="text" required />
+        </div>
+        <div>
+          <label for="email" style="font-size:0.85rem;">Email</label>
+          <input id="email" class="lx-input" type="email" required />
+        </div>
+        <div>
+          <label for="department" style="font-size:0.85rem;">Department</label>
+          <input id="department" class="lx-input" type="text" placeholder="Computer Science & Engineering" />
+        </div>
+        <div>
+          <label for="password" style="font-size:0.85rem;">Password (min 8 chars)</label>
+          <input id="password" class="lx-input" type="password" minlength="8" required />
+        </div>
+        <button type="submit" class="lx-btn lx-btn-primary">Create Account</button>
+      </form>
+      <p style="margin-top:1rem;font-size:0.85rem;">Already registered? <a href="/auth/login.html">Sign in</a></p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { apiFetch, showToast } from "/js/api.js";
+
+    initTheme();
+
+    document.getElementById("reg-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("full_name").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            department: document.getElementById("department").value.trim() || null,
+            password: document.getElementById("password").value,
+          }),
+        });
+        showToast("Registration successful! Please sign in.", "success");
+        setTimeout(() => (window.location.href = "/auth/login.html"), 900);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+{
+  "test_size": 0.25,
+  "train_size": 0.75,
+  "seed": 42,
+  "forecasting": {
+    "dataset_source": "seattle_checkouts_monthly.csv",
+    "split_strategy": "chronological_75_25_no_shuffle",
+    "test_size": 0.25,
+    "total_months": 104,
+    "train_count": 78,
+    "test_count": 26,
+    "train_period": "2018-01 to 2024-06",
+    "test_period": "2024-07 to 2026-08",
+    "best_model": "MovingAverage3",
+    "models": {
+      "SeasonalNaive": {
+        "MAE": 29642.77,
+        "RMSE": 39188.03,
+        "WAPE": 16.69,
+        "R2": -1.2315
+      },
+      "MovingAverage3": {
+        "MAE": 15201.1,
+        "RMSE": 19499.9,
+        "WAPE": 8.56,
+        "R2": 0.4475
+      },
+      "HoltWinters": {
+        "MAE": 174640.76,
+        "RMSE": 177902.94,
+        "WAPE": 98.34,
+        "R2": -44.989
+      },
+      "RandomForestRegressor": {
+        "MAE": 25370.1,
+        "RMSE": 30461.03,
+        "WAPE": 14.29,
+        "R2": -0.3483
+      },
+      "GradientBoostingRegressor": {
+        "MAE": 20600.51,
+        "RMSE": 25656.3,
+        "WAPE": 11.6,
+        "R2": 0.0435
+      }
+    },
+    "test_series": [
+      {
+        "date": "2024-07",
+        "actual": 108434.0,
+        "predicted": 111467.33
+      },
+      {
+        "date": "2024-08",
+        "actual": 133625.0,
+        "predicted": 92448.67
+      },
+      {
+        "date": "2024-09",
+        "actual": 135206.0,
+        "predicted": 99396.67
+      },
+      {
+        "date": "2024-10",
+        "actual": 150103.0,
+        "predicted": 125755.0
+      },
+      {
+        "date": "2024-11",
+        "actual": 152165.0,
+        "predicted": 139644.67
+      },
+      {
+        "date": "2024-12",
+        "actual": 184160.0,
+        "predicted": 145824.67
+      },
+      {
+        "date": "2025-01",
+        "actual": 195553.0,
+        "predicted": 162142.67
+      },
+      {
+        "date": "2025-02",
+        "actual": 159518.0,
+        "predicted": 177292.67
+      },
+      {
+        "date": "2025-03",
+        "actual": 182190.0,
+        "predicted": 179743.67
+      },
+      {
+        "date": "2025-04",
+        "actual": 170386.0,
+        "predicted": 179087.0
+      },
+      {
+        "date": "2025-05",
+        "actual": 174225.0,
+        "predicted": 170698.0
+      },
+      {
+        "date": "2025-06",
+        "actual": 169618.0,
+        "predicted": 175600.33
+      },
+      {
+        "date": "2025-07",
+        "actual": 182059.0,
+        "predicted": 171409.67
+      },
+      {
+        "date": "2025-08",
+        "actual": 185373.0,
+        "predicted": 175300.67
+      },
+      {
+        "date": "2025-09",
+        "actual": 170764.0,
+        "predicted": 179016.67
+      },
+      {
+        "date": "2025-10",
+        "actual": 176247.0,
+        "predicted": 179398.67
+      },
+      {
+        "date": "2025-11",
+        "actual": 178307.0,
+        "predicted": 177461.33
+      },
+      {
+        "date": "2025-12",
+        "actual": 187608.0,
+        "predicted": 175106.0
+      },
+      {
+        "date": "2026-01",
+        "actual": 215797.0,
+        "predicted": 180720.67
+      },
+      {
+        "date": "2026-02",
+        "actual": 172302.0,
+        "predicted": 193904.0
+      },
+      {
+        "date": "2026-03",
+        "actual": 200517.0,
+        "predicted": 191902.33
+      },
+      {
+        "date": "2026-04",
+        "actual": 190448.0,
+        "predicted": 196205.33
+      },
+      {
+        "date": "2026-05",
+        "actual": 204997.0,
+        "predicted": 187755.67
+      },
+      {
+        "date": "2026-06",
+        "actual": 199412.0,
+        "predicted": 198654.0
+      },
+      {
+        "date": "2026-07",
+        "actual": 215371.0,
+        "predicted": 198285.67
+      },
+      {
+        "date": "2026-08",
+        "actual": 223149.0,
+        "predicted": 206593.33
+      }
+    ],
+    "future_forecasts": [
+      {
+        "forecast_date": "2026-09",
+        "horizon_months": 1,
+        "predicted_value": 180600.47,
+        "lower_bound": 147211.28,
+        "upper_bound": 213989.66
+      },
+      {
+        "forecast_date": "2026-10",
+        "horizon_months": 2,
+        "predicted_value": 182221.24,
+        "lower_bound": 135001.79,
+        "upper_bound": 229440.69
+      },
+      {
+        "forecast_date": "2026-11",
+        "horizon_months": 3,
+        "predicted_value": 174383.03,
+        "lower_bound": 116551.25,
+        "upper_bound": 232214.8
+      },
+      {
+        "forecast_date": "2026-12",
+        "horizon_months": 4,
+        "predicted_value": 176536.56,
+        "lower_bound": 109758.17,
+        "upper_bound": 243314.94
+      },
+      {
+        "forecast_date": "2027-01",
+        "horizon_months": 5,
+        "predicted_value": 190336.21,
+        "lower_bound": 115675.71,
+        "upper_bound": 264996.72
+      },
+      {
+        "forecast_date": "2027-02",
+        "horizon_months": 6,
+        "predicted_value": 179927.05,
+        "lower_bound": 98140.56,
+        "upper_bound": 261713.53
+      }
+    ],
+    "artifact_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/trained_models/demand_forecaster_rf_gb.joblib",
+    "plot_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/evaluation/demand_forecast_75_25.png"
+  },
+  "anomaly_detection": {
+    "dataset_source": "seattle_checkouts_monthly.csv",
+    "split_strategy": "chronological_75_25",
+    "train_count": 78,
+    "test_count": 26,
+    "anomalies_in_test_period": [
+      {
+        "period": "2024-07",
+        "observed_value": 108434.0,
+        "expected_value": 92448.67,
+        "anomaly_score": 0.0305,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2024-08",
+        "observed_value": 133625.0,
+        "expected_value": 99396.67,
+        "anomaly_score": 0.0228,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2024-12",
+        "observed_value": 184160.0,
+        "expected_value": 162142.67,
+        "anomaly_score": 0.0437,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2025-01",
+        "observed_value": 195553.0,
+        "expected_value": 177292.67,
+        "anomaly_score": 0.0552,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-01",
+        "observed_value": 215797.0,
+        "expected_value": 193904.0,
+        "anomaly_score": 0.0851,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-02",
+        "observed_value": 172302.0,
+        "expected_value": 191902.33,
+        "anomaly_score": 0.0211,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-03",
+        "observed_value": 200517.0,
+        "expected_value": 196205.33,
+        "anomaly_score": 0.0537,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-06",
+        "observed_value": 199412.0,
+        "expected_value": 198285.67,
+        "anomaly_score": 0.0049,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-07",
+        "observed_value": 215371.0,
+        "expected_value": 206593.33,
+        "anomaly_score": 0.0026,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      },
+      {
+        "period": "2026-08",
+        "observed_value": 223149.0,
+        "expected_value": 212644.0,
+        "anomaly_score": 0.0136,
+        "split_name": "test_25",
+        "is_injected_test": false,
+        "explanation": "Unusual circulation shift relative to 3-month rolling baseline (unconfirmed anomaly, not fraud)."
+      }
+    ],
+    "injected_spike_detected": true,
+    "artifact_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/trained_models/isolation_forest_anomaly.joblib"
+  },
+  "princeton_recommendation_eval": {
+    "dataset_source": "princeton_events.csv",
+    "split_strategy": "chronological_75_25",
+    "train_interactions": 15768,
+    "test_interactions": 5257,
+    "precision_at_5": 0.015,
+    "recall_at_5": 0.0024,
+    "top_historical_titles": [
+      "The New Statesman and Nation",
+      "Time and Tide",
+      "The New Yorker",
+      "Poems",
+      "A Portrait of the Artist as a Young Man"
+    ]
+  },
+  "patron_segmentation": {
+    "dataset_source": "sf_library_usage.csv",
+    "split_strategy": "random_75_25_split_seed_42",
+    "train_count": 45000,
+    "test_count": 15000,
+    "silhouette_score_test_25": 0.911,
+    "clusters": [
+      {
+        "cluster_id": 0,
+        "avg_checkouts": 21.7,
+        "avg_renewals": 14.0
+      },
+      {
+        "cluster_id": 1,
+        "avg_checkouts": 2357.9,
+        "avg_renewals": 1497.7
+      },
+      {
+        "cluster_id": 2,
+        "avg_checkouts": 792.8,
+        "avg_renewals": 454.0
+      },
+      {
+        "cluster_id": 3,
+        "avg_checkouts": 4412.9,
+        "avg_renewals": 5040.2
+      }
+    ],
+    "artifact_path": "/Users/pavanpanchal/Desktop/Library Management/machine_learning/trained_models/patron_kmeans.joblib"
+  }
+}

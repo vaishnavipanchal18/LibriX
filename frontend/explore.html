@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Books — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header class="lx-navbar">
+    <div class="container-librix lx-navbar-inner">
+      <a href="/index.html" class="lx-brand"><span class="lx-brand-badge">LX</span><span>LibriX</span></a>
+      <ul class="lx-nav-links">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/explore.html" class="active">Explore Books</a></li>
+        <li><a href="/architecture.html">Architecture</a></li>
+        <li><a href="/data-explorer.html">Data Explorer</a></li>
+        <li><a href="/about.html">About</a></li>
+      </ul>
+      <div class="lx-nav-actions">
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        <div id="nav-auth-slot" style="display:flex;gap:0.5rem;">
+          <a href="/auth/login.html" class="lx-btn lx-btn-outline lx-btn-sm">Login</a>
+          <a href="/auth/register.html" class="lx-btn lx-btn-primary lx-btn-sm">Register</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-librix" style="padding:2.5rem 1.5rem;">
+    <h1>Explore Library Catalog</h1>
+    <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Search by title, author, ISBN, or subject. Searches emit live <code>BOOK_SEARCHED</code> events into the Kafka outbox.</p>
+
+    <div class="lx-card" style="margin-bottom:1.5rem;">
+      <form id="filter-form" class="lx-grid-4" style="align-items:end;">
+        <div>
+          <label style="font-size:0.82rem;color:var(--text-secondary);">Search</label>
+          <input class="lx-input" type="text" id="q" placeholder="Title, author, ISBN..." />
+        </div>
+        <div>
+          <label style="font-size:0.82rem;color:var(--text-secondary);">Category</label>
+          <select class="lx-select" id="category"><option value="">All Categories</option></select>
+        </div>
+        <div>
+          <label style="font-size:0.82rem;color:var(--text-secondary);">Material Type</label>
+          <select class="lx-select" id="material_type">
+            <option value="">All Types</option>
+            <option value="BOOK">Book</option>
+            <option value="EBOOK">eBook</option>
+            <option value="AUDIOBOOK">Audiobook</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="submit" class="lx-btn lx-btn-primary" style="flex:1;">Search</button>
+          <button type="button" id="toggle-view-btn" class="lx-btn lx-btn-outline">List</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="books-container" class="lx-grid-3"></div>
+    <div id="pagination-bar" style="display:flex;justify-content:center;gap:0.75rem;margin-top:2rem;"></div>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { hydrateNavbarAuth } from "/js/auth.js";
+    import { apiFetch, escapeHtml } from "/js/api.js";
+
+    initTheme();
+    hydrateNavbarAuth();
+
+    let currentPage = 1;
+    let viewMode = "grid";
+
+    async function loadCategories() {
+      try {
+        const cats = await apiFetch("/api/books/categories");
+        const sel = document.getElementById("category");
+        cats.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.name;
+          opt.textContent = c.name;
+          sel.appendChild(opt);
+        });
+      } catch {}
+    }
+
+    async function loadBooks(page = 1) {
+      currentPage = page;
+      const params = new URLSearchParams({ page: String(page), page_size: "12" });
+      const q = document.getElementById("q").value.trim();
+      const cat = document.getElementById("category").value;
+      const mat = document.getElementById("material_type").value;
+      if (q) params.set("q", q);
+      if (cat) params.set("category", cat);
+      if (mat) params.set("material_type", mat);
+
+      const container = document.getElementById("books-container");
+      try {
+        const data = await apiFetch(`/api/books?${params.toString()}`);
+        if (!data.items.length) {
+          container.className = "";
+          container.innerHTML = `<div class="lx-empty-state">No matching books found.</div>`;
+          document.getElementById("pagination-bar").innerHTML = "";
+          return;
+        }
+        container.className = viewMode === "grid" ? "lx-grid-3" : "";
+        container.innerHTML = data.items
+          .map(
+            (b) => `
+          <div class="lx-card" style="margin-bottom:${viewMode === "list" ? "0.85rem" : "0"};display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;">
+                <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
+                <span class="lx-badge ${b.available_copies > 0 ? "lx-badge-success" : "lx-badge-warning"}">${b.available_copies}/${b.total_copies} avail</span>
+              </div>
+              <h3 style="font-size:1.08rem;margin-bottom:0.35rem;">${escapeHtml(b.title)}</h3>
+              <p style="font-size:0.85rem;color:var(--text-secondary);margin:0 0 0.5rem;">${escapeHtml((b.authors || []).join(", ") || "Unknown Author")}</p>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 1rem;">${escapeHtml((b.categories || []).join(", "))} ${b.publication_year ? `• ${b.publication_year}` : ""}</p>
+            </div>
+            <a href="/book-details.html?id=${b.id}" class="lx-btn lx-btn-outline lx-btn-sm">View Details &amp; Reserve</a>
+          </div>`
+          )
+          .join("");
+
+        const totalPages = Math.max(1, Math.ceil(data.total / data.page_size));
+        const pag = document.getElementById("pagination-bar");
+        pag.innerHTML = `
+          <button class="lx-btn lx-btn-outline lx-btn-sm" ${page <= 1 ? "disabled" : ""} id="prev-btn">Previous</button>
+          <span style="align-self:center;color:var(--text-secondary);">Page ${page} of ${totalPages} (${data.total} books)</span>
+          <button class="lx-btn lx-btn-outline lx-btn-sm" ${page >= totalPages ? "disabled" : ""} id="next-btn">Next</button>
+        `;
+        document.getElementById("prev-btn")?.addEventListener("click", () => loadBooks(page - 1));
+        document.getElementById("next-btn")?.addEventListener("click", () => loadBooks(page + 1));
+      } catch (err) {
+        container.innerHTML = `<div class="lx-empty-state">Error loading catalog: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById("filter-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadBooks(1);
+    });
+    document.getElementById("toggle-view-btn").addEventListener("click", (e) => {
+      viewMode = viewMode === "grid" ? "list" : "grid";
+      e.target.textContent = viewMode === "grid" ? "List" : "Grid";
+      loadBooks(currentPage);
+    });
+
+    loadCategories();
+    loadBooks(1);
+  </script>
+</body>
+</html>

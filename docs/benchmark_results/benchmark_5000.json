@@ -1,0 +1,18 @@
+{
+  "workload_type": "stream_processor_idempotent_pipeline",
+  "source_mode": "SIMULATION",
+  "events_tested": 5000,
+  "duration_seconds": 7.272,
+  "processed_eps": 687.56,
+  "p50_latency_ms": 1.394,
+  "p95_latency_ms": 1.702,
+  "p99_latency_ms": 2.258,
+  "memory_rss_mb": 100.83,
+  "cpu_user_seconds": 4.901,
+  "hardware": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "python_version": "3.14.5"
+  }
+}

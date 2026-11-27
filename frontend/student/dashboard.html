@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="lx-dash-shell">
+    <aside class="lx-sidebar">
+      <a href="/index.html" class="lx-brand" style="margin-bottom:1.2rem;"><span class="lx-brand-badge">LX</span><span>LibriX Student</span></a>
+      <button class="lx-sidebar-link active" data-tab="overview">Overview &amp; Loans</button>
+      <button class="lx-sidebar-link" data-tab="reservations">Reservations</button>
+      <button class="lx-sidebar-link" data-tab="fines">Fines &amp; Payments</button>
+      <button class="lx-sidebar-link" data-tab="wishlist">Wishlist</button>
+      <button class="lx-sidebar-link" data-tab="notifications">Notifications</button>
+      <button class="lx-sidebar-link" data-tab="profile">Profile</button>
+      <hr style="border-color:var(--border-color);width:100%;" />
+      <a href="/explore.html" class="lx-sidebar-link">Browse Catalog</a>
+      <button id="logout-btn" class="lx-sidebar-link" style="color:var(--accent-danger);">Logout</button>
+    </aside>
+
+    <div class="lx-dash-main">
+      <header class="lx-dash-topbar">
+        <strong id="student-greeting">Student Portal</strong>
+        <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+      </header>
+
+      <main class="lx-dash-content">
+        <section id="tab-overview" class="lx-panel-section active">
+          <div class="lx-grid-3">
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Active Loans</span><span class="lx-kpi-value" id="stu-loans-count">0</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Active Reservations</span><span class="lx-kpi-value" id="stu-res-count">0</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Outstanding Fines</span><span class="lx-kpi-value" id="stu-fines-total">INR 0</span></div>
+          </div>
+
+          <div class="lx-card">
+            <h3>Currently Borrowed Books</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Book</th><th>Barcode</th><th>Due Date</th><th>Renewals</th><th>Action</th></tr></thead>
+                <tbody id="stu-loans-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-reservations" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>My Reservations</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Book</th><th>Queue #</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="stu-res-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-fines" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>Fines</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Reason</th><th>Amount</th><th>Paid</th><th>Status</th></tr></thead>
+                <tbody id="stu-fines-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-wishlist" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>My Wishlist</h3>
+            <div id="stu-wishlist-list"></div>
+          </div>
+        </section>
+
+        <section id="tab-notifications" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>Notifications</h3>
+            <div id="stu-notif-list"></div>
+          </div>
+        </section>
+
+        <section id="tab-profile" class="lx-panel-section">
+          <div class="lx-card" style="max-width:520px;">
+            <h3>My Profile</h3>
+            <form id="profile-form" style="display:flex;flex-direction:column;gap:0.85rem;">
+              <input id="prof-name" class="lx-input" placeholder="Full Name" />
+              <input id="prof-dept" class="lx-input" placeholder="Department" />
+              <input id="prof-phone" class="lx-input" placeholder="Phone" />
+              <button class="lx-btn lx-btn-primary" type="submit">Save Profile</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { apiFetch, escapeHtml, showToast } from "/js/api.js";
+    import { logoutUser, requireRolePage } from "/js/auth.js";
+
+    initTheme();
+    document.getElementById("logout-btn").addEventListener("click", logoutUser);
+
+    document.querySelectorAll(".lx-sidebar-link[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lx-sidebar-link[data-tab]").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".lx-panel-section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    async function init() {
+      const user = await requireRolePage(["Student", "Librarian", "Admin"]);
+      if (!user) return;
+      document.getElementById("student-greeting").textContent = `Welcome, ${user.full_name} (${user.member_code})`;
+      document.getElementById("prof-name").value = user.full_name;
+      document.getElementById("prof-dept").value = user.department || "";
+      document.getElementById("prof-phone").value = user.phone || "";
+
+      const [loans, res, fines, wishlist, notifs] = await Promise.all([
+        apiFetch("/api/loans/active"),
+        apiFetch("/api/reservations"),
+        apiFetch("/api/fines"),
+        apiFetch("/api/wishlist"),
+        apiFetch("/api/notifications"),
+      ]);
+
+      document.getElementById("stu-loans-count").textContent = String(loans.length);
+      document.getElementById("stu-res-count").textContent = String(res.filter((r) => ["pending", "approved", "ready_for_pickup"].includes(r.status)).length);
+      const unpaid = fines.reduce((acc, f) => acc + (f.status === "unpaid" || f.status === "partial" ? f.balance : 0), 0);
+      document.getElementById("stu-fines-total").textContent = `INR ${unpaid.toFixed(2)}`;
+
+      document.getElementById("stu-loans-tbody").innerHTML = loans.length
+        ? loans
+            .map(
+              (l) => `<tr>
+              <td>${escapeHtml(l.book_title)}</td>
+              <td class="font-mono">${escapeHtml(l.barcode)}</td>
+              <td>${new Date(l.due_date).toLocaleDateString()}</td>
+              <td>${l.renew_count}/2</td>
+              <td><button class="lx-btn lx-btn-outline lx-btn-sm renew-btn" data-id="${l.id}">Renew</button></td>
+            </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="5">No active loans.</td></tr>`;
+
+      document.querySelectorAll(".renew-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          try {
+            await apiFetch("/api/loans/renew", { method: "POST", body: JSON.stringify({ loan_id: Number(b.dataset.id) }) });
+            showToast("Loan renewed!", "success");
+            init();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        })
+      );
+
+      document.getElementById("stu-res-tbody").innerHTML = res.length
+        ? res
+            .map(
+              (r) => `<tr>
+              <td>${escapeHtml(r.book_title)}</td>
+              <td>#${r.queue_position}</td>
+              <td><span class="lx-badge lx-badge-primary">${escapeHtml(r.status)}</span></td>
+              <td>${r.status === "pending" ? `<button class="lx-btn lx-btn-outline lx-btn-sm cancel-res-btn" data-id="${r.id}">Cancel</button>` : "-"}</td>
+            </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="4">No reservations.</td></tr>`;
+
+      document.querySelectorAll(".cancel-res-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          try {
+            await apiFetch(`/api/reservations/${b.dataset.id}`, { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) });
+            showToast("Reservation cancelled", "success");
+            init();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        })
+      );
+
+      document.getElementById("stu-fines-tbody").innerHTML = fines.length
+        ? fines.map((f) => `<tr><td>${escapeHtml(f.reason)}</td><td>INR ${f.amount.toFixed(2)}</td><td>INR ${f.paid_amount.toFixed(2)}</td><td>${escapeHtml(f.status)}</td></tr>`).join("")
+        : `<tr><td colspan="4">No fines on your account.</td></tr>`;
+
+      document.getElementById("stu-wishlist-list").innerHTML = wishlist.length
+        ? wishlist.map((w) => `<div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);"><a href="/book-details.html?id=${w.book_id}">${escapeHtml(w.title)}</a></div>`).join("")
+        : `<p style="color:var(--text-muted);">Your wishlist is empty.</p>`;
+
+      document.getElementById("stu-notif-list").innerHTML = notifs.length
+        ? notifs.map((n) => `<div style="padding:0.65rem 0;border-bottom:1px solid var(--border-color);"><strong>${escapeHtml(n.title)}</strong><p style="margin:0.2rem 0 0;color:var(--text-secondary);">${escapeHtml(n.message)}</p></div>`).join("")
+        : `<p style="color:var(--text-muted);">No notifications yet.</p>`;
+
+      document.getElementById("profile-form").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await apiFetch("/api/auth/me", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_name: document.getElementById("prof-name").value,
+              department: document.getElementById("prof-dept").value,
+              phone: document.getElementById("prof-phone").value,
+            }),
+          });
+          showToast("Profile updated", "success");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      };
+    }
+    init();
+  </script>
+</body>
+</html>

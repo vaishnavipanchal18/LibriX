@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Intelligence Command Center — LibriX</title>
+  <link rel="stylesheet" href="/css/themes.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+</head>
+<body>
+  <div class="lx-dash-shell">
+    <aside class="lx-sidebar">
+      <a href="/index.html" class="lx-brand" style="margin-bottom:1.1rem;"><span class="lx-brand-badge">LX</span><span>Admin Center</span></a>
+      <button class="lx-sidebar-link active" data-tab="command">Command Center</button>
+      <button class="lx-sidebar-link" data-tab="stream">Live Event Stream</button>
+      <button class="lx-sidebar-link" data-tab="analytics">Circulation &amp; India Map</button>
+      <button class="lx-sidebar-link" data-tab="datasets">Dataset Management</button>
+      <button class="lx-sidebar-link" data-tab="replay">Replay Control</button>
+      <button class="lx-sidebar-link" data-tab="ml">AI Predictions (75:25)</button>
+      <button class="lx-sidebar-link" data-tab="kafka">Kafka Monitoring</button>
+      <button class="lx-sidebar-link" data-tab="audit">Audit &amp; Settings</button>
+      <hr style="border-color:var(--border-color);width:100%;" />
+      <button id="logout-btn" class="lx-sidebar-link" style="color:var(--accent-danger);">Logout</button>
+    </aside>
+
+    <div class="lx-dash-main">
+      <header class="lx-dash-topbar">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <strong id="adm-title">LibriX Intelligence Command Center</strong>
+          <span class="lx-badge lx-badge-live" id="ws-status-badge">WS: Connecting</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <button id="export-csv-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Export CSV</button>
+          <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
+        </div>
+      </header>
+
+      <main class="lx-dash-content">
+        <!-- Module A: Command Center -->
+        <section id="tab-command" class="lx-panel-section active">
+          <div class="lx-grid-4">
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Book Titles</span><span class="lx-kpi-value" id="adm-books">--</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Active Loans</span><span class="lx-kpi-value" id="adm-loans">--</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Processed Events</span><span class="lx-kpi-value" id="adm-events">--</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Pending Outbox</span><span class="lx-kpi-value" id="adm-outbox">--</span></div>
+          </div>
+          <div class="lx-grid-2">
+            <div class="lx-card">
+              <h3>Circulation Trends (Historical)</h3>
+              <div id="adm-trend-chart" class="lx-chart-box"></div>
+            </div>
+            <div class="lx-card">
+              <h3>Smart Purchase Recommendations</h3>
+              <div id="adm-purchase-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module B: Live Event Stream -->
+        <section id="tab-stream" class="lx-panel-section">
+          <div class="lx-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+              <h3 style="margin:0;">Live Kafka Event Stream Console</h3>
+              <button id="pause-stream-btn" class="lx-btn lx-btn-outline lx-btn-sm">Pause Stream</button>
+            </div>
+            <div id="live-console" class="lx-console">Waiting for events...</div>
+          </div>
+        </section>
+
+        <!-- Module C & G: Analytics & India Map -->
+        <section id="tab-analytics" class="lx-panel-section">
+          <div class="lx-grid-2">
+            <div class="lx-card">
+              <h3>Top Subject Categories</h3>
+              <div id="adm-cat-chart" class="lx-chart-box"></div>
+            </div>
+            <div class="lx-card">
+              <h3>India State-Wise Public Libraries (RRRLF)</h3>
+              <div id="adm-india-chart" class="lx-chart-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module H: Dataset Management -->
+        <section id="tab-datasets" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>Official Datasets Registry &amp; Chunked Ingestion</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Dataset</th><th>Rows</th><th>SHA-256</th><th>Actions</th></tr></thead>
+                <tbody id="adm-datasets-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module I: Replay Control -->
+        <section id="tab-replay" class="lx-panel-section">
+          <div class="lx-card" style="max-width:600px;">
+            <h3>Historical Kafka Replay Controller</h3>
+            <form id="replay-form" style="display:flex;flex-direction:column;gap:0.75rem;">
+              <select id="rep-dataset" class="lx-select"></select>
+              <input id="rep-limit" class="lx-input" type="number" value="500" min="10" max="50000" placeholder="Row limit" />
+              <input id="rep-rate" class="lx-input" type="number" value="250" min="10" max="2000" placeholder="Target events/sec" />
+              <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="lx-btn lx-btn-primary">Start Replay</button>
+                <button type="button" id="stop-replay-btn" class="lx-btn lx-btn-danger" disabled>Stop Active Replay</button>
+              </div>
+            </form>
+            <div id="replay-status-box" style="margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:0.85rem;"></div>
+          </div>
+        </section>
+
+        <!-- Module J: AI Predictions -->
+        <section id="tab-ml" class="lx-panel-section">
+          <div class="lx-card">
+            <h3>Demand Forecasting — Mandatory 75:25 Chronological Split</h3>
+            <div id="adm-forecast-chart" class="lx-chart-box"></div>
+          </div>
+          <div class="lx-card">
+            <h3>Evaluated ML Models (25% Held-Out Test)</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>WAPE (%)</th><th>R²</th></tr></thead>
+                <tbody id="adm-ml-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module L: Kafka Monitoring -->
+        <section id="tab-kafka" class="lx-panel-section">
+          <div class="lx-grid-3">
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Broker Health</span><span class="lx-kpi-value" id="kf-health">--</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Outbox Published</span><span class="lx-kpi-value" id="kf-pub">0</span></div>
+            <div class="lx-card lx-kpi-card"><span class="lx-kpi-label">Dead-Letter Events</span><span class="lx-kpi-value" id="kf-dlq">0</span></div>
+          </div>
+          <div class="lx-card">
+            <h3>Consumer Partition Checkpoints</h3>
+            <div class="lx-table-wrap">
+              <table class="lx-table">
+                <thead><tr><th>Group</th><th>Topic</th><th>Partition</th><th>Last Offset</th><th>Updated</th></tr></thead>
+                <tbody id="kf-lag-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module N & P: Audit & Policy Settings -->
+        <section id="tab-audit" class="lx-panel-section">
+          <div class="lx-grid-2">
+            <div class="lx-card">
+              <h3>Library Operational Policies</h3>
+              <form id="policy-form" style="display:flex;flex-direction:column;gap:0.75rem;">
+                <label>Borrow Duration (days)<input id="pol-days" class="lx-input" type="number" /></label>
+                <label>Max Active Loans<input id="pol-max" class="lx-input" type="number" /></label>
+                <label>Fine Per Overdue Day (INR)<input id="pol-fine" class="lx-input" type="number" step="0.5" /></label>
+                <button type="submit" class="lx-btn lx-btn-primary">Save Policies</button>
+              </form>
+            </div>
+            <div class="lx-card">
+              <h3>Recent Audit Logs</h3>
+              <div class="lx-table-wrap" style="max-height:300px;overflow-y:auto;">
+                <table class="lx-table">
+                  <thead><tr><th>Action</th><th>Entity</th><th>Time</th></tr></thead>
+                  <tbody id="adm-audit-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initTheme } from "/js/theme.js";
+    import { apiFetch, escapeHtml, showToast } from "/js/api.js";
+    import { logoutUser, requireRolePage } from "/js/auth.js";
+    import { connectLiveSocket } from "/js/websocket.js";
+    import { renderTrendChart, renderCategoryChart, renderForecastChart, renderIndiaStateChart } from "/js/charts.js";
+
+    initTheme();
+    document.getElementById("logout-btn").addEventListener("click", logoutUser);
+
+    let streamPaused = false;
+    let activeReplayId = null;
+
+    document.querySelectorAll(".lx-sidebar-link[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lx-sidebar-link[data-tab]").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".lx-panel-section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    document.getElementById("pause-stream-btn").addEventListener("click", (e) => {
+      streamPaused = !streamPaused;
+      e.target.textContent = streamPaused ? "Resume Stream" : "Pause Stream";
+    });
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      window.open("/api/reports/export.csv?mode=HISTORICAL", "_blank");
+    });
+
+    async function initAdmin() {
+      const user = await requireRolePage(["Admin"]);
+      if (!user) return;
+      document.getElementById("adm-title").textContent = `LibriX Command Center — ${user.full_name}`;
+
+      const [ov, trends, cats, india, datasets, forecast, purch, kfHealth, kfMetrics, kfLag, policies, audits] = await Promise.all([
+        apiFetch("/api/analytics/overview"),
+        apiFetch("/api/analytics/trends?mode=HISTORICAL&granularity=monthly"),
+        apiFetch("/api/analytics/categories?mode=HISTORICAL"),
+        apiFetch("/api/analytics/institutions?country=India"),
+        apiFetch("/api/datasets"),
+        apiFetch("/api/ml/forecast"),
+        apiFetch("/api/ml/purchase-recommendations"),
+        apiFetch("/api/kafka/health"),
+        apiFetch("/api/kafka/metrics"),
+        apiFetch("/api/kafka/consumer-lag"),
+        apiFetch("/api/settings"),
+        apiFetch("/api/audit-logs?limit=30"),
+      ]);
+
+      document.getElementById("adm-books").textContent = String(ov.operational.total_books);
+      document.getElementById("adm-loans").textContent = String(ov.operational.active_loans);
+      document.getElementById("adm-events").textContent = String(ov.streaming.processed_events);
+      document.getElementById("adm-outbox").textContent = String(ov.streaming.pending_outbox);
+
+      renderTrendChart(document.getElementById("adm-trend-chart"), trends.series, "Historical Checkouts");
+      renderCategoryChart(document.getElementById("adm-cat-chart"), cats);
+      renderIndiaStateChart(document.getElementById("adm-india-chart"), india);
+      renderForecastChart(document.getElementById("adm-forecast-chart"), forecast);
+
+      document.getElementById("adm-purchase-list").innerHTML = purch.length
+        ? purch.map((p) => `<div style="padding:0.55rem 0;border-bottom:1px solid var(--border-color);"><strong>${escapeHtml(p.title)}</strong><div style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(p.reason)} (Score: ${p.priority_score})</div></div>`).join("")
+        : `<div class="lx-empty-state">All operational inventory levels are healthy.</div>`;
+
+      // Datasets table + replay dropdown
+      const repSel = document.getElementById("rep-dataset");
+      repSel.innerHTML = "";
+      document.getElementById("adm-datasets-tbody").innerHTML = datasets
+        .map((d) => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = `${d.name} (${(d.verified_row_count || 0).toLocaleString()} rows)`;
+          repSel.appendChild(opt);
+          return `<tr>
+            <td><strong>${escapeHtml(d.name)}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(d.filename)}</div></td>
+            <td class="font-mono">${(d.verified_row_count || 0).toLocaleString()}</td>
+            <td class="font-mono">${escapeHtml((d.sha256_checksum || "").slice(0, 12))}...</td>
+            <td style="display:flex;gap:0.4rem;">
+              <button class="lx-btn lx-btn-outline lx-btn-sm inspect-ds-btn" data-id="${d.id}">Inspect</button>
+              <button class="lx-btn lx-btn-primary lx-btn-sm ingest-ds-btn" data-id="${d.id}">Ingest Sample</button>
+            </td>
+          </tr>`;
+        })
+        .join("");
+
+      document.querySelectorAll(".inspect-ds-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          try {
+            const rep = await apiFetch(`/api/datasets/${b.dataset.id}/inspect`, { method: "POST" });
+            showToast(`Inspected ${rep.filename}: ${rep.total_rows_inspected.toLocaleString()} rows`, "success");
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        })
+      );
+
+      document.querySelectorAll(".ingest-ds-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          try {
+            const j = await apiFetch("/api/ingestion/jobs", {
+              method: "POST",
+              body: JSON.stringify({ dataset_source_id: Number(b.dataset.id), mode: "HISTORICAL", row_limit: 500 }),
+            });
+            showToast(`Ingestion job #${j.id} started for ${j.dataset_key}`, "success");
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        })
+      );
+
+      // ML models table
+      if (forecast.available && forecast.models) {
+        document.getElementById("adm-ml-tbody").innerHTML = Object.entries(forecast.models)
+          .map(([name, m]) => `<tr><td><strong>${escapeHtml(name)}</strong></td><td class="font-mono">${m.MAE}</td><td class="font-mono">${m.RMSE}</td><td class="font-mono">${m.WAPE}%</td><td class="font-mono">${m.R2}</td></tr>`)
+          .join("");
+      }
+
+      // Kafka monitoring
+      document.getElementById("kf-health").textContent = kfHealth.connected ? "Connected" : "Offline";
+      document.getElementById("kf-pub").textContent = String(kfMetrics.outbox_published);
+      document.getElementById("kf-dlq").textContent = String(kfMetrics.rejected_total);
+      document.getElementById("kf-lag-tbody").innerHTML = kfLag.length
+        ? kfLag.map((c) => `<tr><td>${escapeHtml(c.consumer_group)}</td><td class="font-mono">${escapeHtml(c.topic)}</td><td>${c.partition}</td><td class="font-mono">${c.last_offset}</td><td>${new Date(c.updated_at).toLocaleTimeString()}</td></tr>`).join("")
+        : `<tr><td colspan="5">No consumer checkpoints recorded yet.</td></tr>`;
+
+      // Policies & audits
+      document.getElementById("pol-days").value = policies.borrow_duration_days;
+      document.getElementById("pol-max").value = policies.max_active_loans;
+      document.getElementById("pol-fine").value = policies.fine_per_overdue_day;
+      document.getElementById("adm-audit-tbody").innerHTML = audits
+        .map((a) => `<tr><td>${escapeHtml(a.action)}</td><td>${escapeHtml(a.entity_type || "-")} #${escapeHtml(a.entity_id || "")}</td><td>${new Date(a.created_at).toLocaleString()}</td></tr>`)
+        .join("");
+
+      // WebSocket live event stream
+      connectLiveSocket(
+        "/ws/events",
+        (data) => {
+          if (streamPaused) return;
+          const box = document.getElementById("live-console");
+          const evts = data.events || [];
+          box.innerHTML = evts.length
+            ? evts.map((e) => `<div class="lx-console-line">[${escapeHtml(e.source_mode)}] <strong>${escapeHtml(e.event_type)}</strong> topic=${escapeHtml(e.topic || "-")} qty=${e.quantity} id=${escapeHtml(e.event_id)}</div>`).join("")
+            : `<div class="lx-console-line">No events ingested yet.</div>`;
+        },
+        (st) => {
+          const badge = document.getElementById("ws-status-badge");
+          badge.textContent = st === "connected" ? "WS: Live" : "WS: Polling";
+        }
+      );
+    }
+
+    document.getElementById("replay-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch("/api/replay/start", {
+          method: "POST",
+          body: JSON.stringify({
+            dataset_source_id: Number(document.getElementById("rep-dataset").value),
+            row_limit: Number(document.getElementById("rep-limit").value),
+            target_rate_per_sec: Number(document.getElementById("rep-rate").value),
+          }),
+        });
+        activeReplayId = res.id;
+        document.getElementById("stop-replay-btn").disabled = false;
+        document.getElementById("replay-status-box").textContent = `Started replay job #${res.id} -> topic ${res.topic}`;
+        showToast(`Replay job #${res.id} started`, "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    document.getElementById("stop-replay-btn").addEventListener("click", async () => {
+      if (!activeReplayId) return;
+      await apiFetch(`/api/replay/${activeReplayId}/stop`, { method: "POST" });
+      showToast(`Replay job #${activeReplayId} stop requested`, "success");
+      document.getElementById("stop-replay-btn").disabled = true;
+    });
+
+    document.getElementById("policy-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch("/api/settings", {
+          method: "PATCH",
+          body: JSON.stringify({
+            borrow_duration_days: Number(document.getElementById("pol-days").value),
+            max_active_loans: Number(document.getElementById("pol-max").value),
+            fine_per_overdue_day: Number(document.getElementById("pol-fine").value),
+          }),
+        });
+        showToast("Policies updated!", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    initAdmin();
+  </script>
+</body>
+</html>
