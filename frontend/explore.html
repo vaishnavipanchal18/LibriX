@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/css/themes.css" />
   <link rel="stylesheet" href="/css/global.css" />
   <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/animations.css" />
   <link rel="stylesheet" href="/css/responsive.css" />
 </head>
 <body>
@@ -31,21 +32,30 @@
   </header>
 
   <main class="container-librix" style="padding:2.5rem 1.5rem;">
-    <h1>Explore Library Catalog</h1>
-    <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Search by title, author, ISBN, or subject. Searches emit live <code>BOOK_SEARCHED</code> events into the Kafka outbox.</p>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <div>
+        <h1 style="margin-bottom:0.35rem;">Explore Library Catalog</h1>
+        <p style="color:var(--text-secondary);margin:0;">Browse 250+ verified titles from Seattle Public Library &amp; Princeton Shakespeare &amp; Company collections. Searches emit live <code>BOOK_SEARCHED</code> events into Kafka.</p>
+      </div>
+      <span class="lx-badge lx-badge-live" id="catalog-total-badge">Loading catalog...</span>
+    </div>
 
     <div class="lx-card" style="margin-bottom:1.5rem;">
-      <form id="filter-form" class="lx-grid-4" style="align-items:end;">
+      <form id="filter-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.85rem;align-items:end;">
         <div>
-          <label style="font-size:0.82rem;color:var(--text-secondary);">Search</label>
-          <input class="lx-input" type="text" id="q" placeholder="Title, author, ISBN..." />
+          <label for="q" style="font-size:0.8rem;color:var(--text-secondary);">Search</label>
+          <input class="lx-input" type="text" id="q" placeholder="Title, author, ISBN, subject..." />
         </div>
         <div>
-          <label style="font-size:0.82rem;color:var(--text-secondary);">Category</label>
+          <label for="author" style="font-size:0.8rem;color:var(--text-secondary);">Author</label>
+          <input class="lx-input" type="text" id="author" placeholder="Filter by author..." />
+        </div>
+        <div>
+          <label for="category" style="font-size:0.8rem;color:var(--text-secondary);">Category</label>
           <select class="lx-select" id="category"><option value="">All Categories</option></select>
         </div>
         <div>
-          <label style="font-size:0.82rem;color:var(--text-secondary);">Material Type</label>
+          <label for="material_type" style="font-size:0.8rem;color:var(--text-secondary);">Material Type</label>
           <select class="lx-select" id="material_type">
             <option value="">All Types</option>
             <option value="BOOK">Book</option>
@@ -53,9 +63,22 @@
             <option value="AUDIOBOOK">Audiobook</option>
           </select>
         </div>
-        <div style="display:flex;gap:0.5rem;">
-          <button type="submit" class="lx-btn lx-btn-primary" style="flex:1;">Search</button>
-          <button type="button" id="toggle-view-btn" class="lx-btn lx-btn-outline">List</button>
+        <div>
+          <label for="sort" style="font-size:0.8rem;color:var(--text-secondary);">Sort By</label>
+          <select class="lx-select" id="sort">
+            <option value="title">Title (A-Z)</option>
+            <option value="year_desc">Publication Year (Newest)</option>
+            <option value="newest">Recently Added</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.4rem;">
+          <label style="font-size:0.82rem;color:var(--text-secondary);display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+            <input type="checkbox" id="available_only" /> Available copies only
+          </label>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="submit" class="lx-btn lx-btn-primary" style="flex:1;">Search</button>
+            <button type="button" id="toggle-view-btn" class="lx-btn lx-btn-outline">List</button>
+          </div>
         </div>
       </form>
     </div>
@@ -90,20 +113,30 @@
 
     async function loadBooks(page = 1) {
       currentPage = page;
-      const params = new URLSearchParams({ page: String(page), page_size: "12" });
+      const params = new URLSearchParams({
+        page: String(page),
+        page_size: "12",
+        sort: document.getElementById("sort").value,
+      });
       const q = document.getElementById("q").value.trim();
+      const author = document.getElementById("author").value.trim();
       const cat = document.getElementById("category").value;
       const mat = document.getElementById("material_type").value;
+      const avail = document.getElementById("available_only").checked;
       if (q) params.set("q", q);
+      if (author) params.set("author", author);
       if (cat) params.set("category", cat);
       if (mat) params.set("material_type", mat);
+      if (avail) params.set("available_only", "true");
 
       const container = document.getElementById("books-container");
       try {
         const data = await apiFetch(`/api/books?${params.toString()}`);
+        document.getElementById("catalog-total-badge").textContent = `${data.total.toLocaleString()} titles matched`;
+
         if (!data.items.length) {
           container.className = "";
-          container.innerHTML = `<div class="lx-empty-state">No matching books found.</div>`;
+          container.innerHTML = `<div class="lx-empty-state">No matching books found. Try clearing filters.</div>`;
           document.getElementById("pagination-bar").innerHTML = "";
           return;
         }
@@ -111,15 +144,27 @@
         container.innerHTML = data.items
           .map(
             (b) => `
-          <div class="lx-card" style="margin-bottom:${viewMode === "list" ? "0.85rem" : "0"};display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="lx-card lx-3d-tilt" style="margin-bottom:${viewMode === "list" ? "0.85rem" : "0"};display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;">
-                <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
-                <span class="lx-badge ${b.available_copies > 0 ? "lx-badge-success" : "lx-badge-warning"}">${b.available_copies}/${b.total_copies} avail</span>
-              </div>
-              <h3 style="font-size:1.08rem;margin-bottom:0.35rem;">${escapeHtml(b.title)}</h3>
-              <p style="font-size:0.85rem;color:var(--text-secondary);margin:0 0 0.5rem;">${escapeHtml((b.authors || []).join(", ") || "Unknown Author")}</p>
-              <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 1rem;">${escapeHtml((b.categories || []).join(", "))} ${b.publication_year ? `• ${b.publication_year}` : ""}</p>
+              ${
+                viewMode === "grid"
+                  ? `<div class="lx-book-cover" style="height:145px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                        <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
+                        <span class="lx-badge ${b.available_copies > 0 ? "lx-badge-success" : "lx-badge-warning"}">${b.available_copies}/${b.total_copies} avail</span>
+                      </div>
+                      <strong style="margin-top:0.55rem;font-size:1rem;line-height:1.25;color:var(--text-primary);">${escapeHtml(b.title.slice(0, 68))}</strong>
+                    </div>`
+                  : `<div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.4rem;">
+                      <span class="lx-badge lx-badge-primary">${escapeHtml(b.material_type)}</span>
+                      <span class="lx-badge ${b.available_copies > 0 ? "lx-badge-success" : "lx-badge-warning"}">${b.available_copies}/${b.total_copies} available</span>
+                    </div>
+                    <h3 style="font-size:1.08rem;margin-bottom:0.35rem;">${escapeHtml(b.title)}</h3>`
+              }
+              <p style="font-size:0.86rem;color:var(--text-secondary);margin:0 0 0.4rem;">By <strong>${escapeHtml((b.authors || []).join(", ") || "Unknown Author")}</strong></p>
+              <p style="font-size:0.79rem;color:var(--text-muted);margin:0 0 0.9rem;">
+                ${escapeHtml((b.categories || []).join(", "))}${b.publication_year ? ` • ${b.publication_year}` : ""}${b.isbn ? ` • ISBN ${escapeHtml(b.isbn)}` : ""}
+              </p>
             </div>
             <a href="/book-details.html?id=${b.id}" class="lx-btn lx-btn-outline lx-btn-sm">View Details &amp; Reserve</a>
           </div>`

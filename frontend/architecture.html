@@ -34,9 +34,9 @@
     <p style="color:var(--text-secondary);">Click any 3D pipeline node below to inspect its architectural responsibility. Live broker status reflects actual backend connectivity.</p>
 
     <div class="lx-card" style="margin-bottom:1.5rem;">
-      <div id="kafka-3d-pipeline" style="height:360px;width:100%;"></div>
+      <div id="kafka-3d-pipeline" style="height:420px;width:100%;"></div>
       <div id="node-inspector" style="margin-top:1rem;padding:1rem;border-radius:12px;background:var(--bg-elevated);">
-        <strong>Click a 3D node</strong> to inspect its role in the LibriX streaming pipeline.
+        <strong>Click any 3D architecture component above</strong> to inspect its exact role in the LibriX streaming pipeline.
       </div>
     </div>
 
@@ -71,9 +71,10 @@
     const descriptions = {
       sources: "Official government & university datasets (Seattle, Princeton, SF, IMLS, India RRRLF) + live FastAPI library transactions.",
       outbox: "PostgreSQL Transactional Outbox (streaming.outbox_events) guarantees zero lost analytics events during temporary Kafka outages.",
-      kafka: "Apache Kafka in KRaft mode with 3-partition topics (library.circulation.v1, library.historical.v1, library.dead-letter.v1).",
+      kafka: "Apache Kafka in KRaft mode with 3-partition topics (library.circulation.v1, library.historical.v1, library.reservations.v1).",
       consumer: "Python Confluent Kafka consumers validate schemas, deduplicate by (event_id, consumer_group), and commit offsets manually after DB write.",
       analytics: "PostgreSQL analytics schema + Scikit-learn/Statsmodels 75:25 ML models power real-time dashboards and forecasts.",
+      dlq: "Dead-Letter Topic (library.dead-letter.v1) + streaming.rejected_events isolates malformed or failed events without stalling consumers.",
     };
 
     initKafkaPipelineScene("kafka-3d-pipeline", (node) => {

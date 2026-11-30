@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.app.config import get_settings
 from backend.app.database import Base, SessionLocal, engine, ensure_schemas_exist
@@ -138,6 +141,10 @@ def create_app() -> FastAPI:
     app.include_router(datasets_and_analytics.router)
     app.include_router(ml.router)
     app.include_router(ws.router)
+
+    frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+    if os.getenv("SERVE_FRONTEND", "true").lower() == "true" and frontend_dir.exists():
+        app.mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")
 
     return app
 

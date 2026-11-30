@@ -31,8 +31,8 @@ export function initHeroBookScene(containerId) {
   const height = container.clientHeight || 460;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-  camera.position.set(0, 1.4, 5.4);
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+  camera.position.set(0, 1.35, 5.8);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(width, height);
@@ -40,50 +40,100 @@ export function initHeroBookScene(containerId) {
   container.innerHTML = "";
   container.appendChild(renderer.domElement);
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.8);
-  scene.add(ambient);
-  const keyLight = new THREE.PointLight(0x6366f1, 2.2, 20);
-  keyLight.position.set(3, 4, 4);
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+  const keyLight = new THREE.PointLight(0x6366f1, 2.8, 25);
+  keyLight.position.set(3.5, 4.5, 4.5);
   scene.add(keyLight);
-  const cyanLight = new THREE.PointLight(0x06b6d4, 1.8, 20);
-  cyanLight.position.set(-3, -2, 3);
+  const cyanLight = new THREE.PointLight(0x06b6d4, 2.4, 25);
+  cyanLight.position.set(-3.5, 1.5, 3.5);
   scene.add(cyanLight);
+  const rimLight = new THREE.PointLight(0xa855f7, 1.6, 20);
+  rimLight.position.set(0, -2.5, -3);
+  scene.add(rimLight);
 
-  // Floating open book group
+  // Realistic layered open book centered in hero
   const bookGroup = new THREE.Group();
-  const coverMat = new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.35, metalness: 0.25 });
-  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+  const coverMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.35, metalness: 0.4 });
+  const spineMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.4, metalness: 0.5 });
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+  const pageEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 });
+  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.45 });
 
-  const leftWing = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 2.0), coverMat);
-  leftWing.position.set(-0.74, 0, 0);
-  leftWing.rotation.z = 0.22;
-  const rightWing = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 2.0), coverMat);
-  rightWing.position.set(0.74, 0, 0);
-  rightWing.rotation.z = -0.22;
+  // Spine
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.18, 16), spineMat);
+  spine.rotation.x = Math.PI / 2;
+  spine.position.set(0, -0.05, 0);
+  bookGroup.add(spine);
 
-  const leftPage = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 1.86), pageMat);
-  leftPage.position.set(-0.71, 0.06, 0);
-  leftPage.rotation.z = 0.22;
-  const rightPage = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 1.86), pageMat);
-  rightPage.position.set(0.71, 0.06, 0);
-  rightPage.rotation.z = -0.22;
+  // Left & right covers
+  const leftCover = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.07, 2.18), coverMat);
+  leftCover.position.set(-0.78, 0.02, 0);
+  leftCover.rotation.z = 0.22;
+  const rightCover = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.07, 2.18), coverMat);
+  rightCover.position.set(0.78, 0.02, 0);
+  rightCover.rotation.z = -0.22;
+  bookGroup.add(leftCover, rightCover);
 
-  bookGroup.add(leftWing, rightWing, leftPage, rightPage);
-  bookGroup.rotation.x = 0.35;
-  scene.add(bookGroup);
+  // Layered page stacks for realistic thickness
+  for (let layer = 0; layer < 4; layer++) {
+    const w = 1.44 - layer * 0.03;
+    const yOff = 0.08 + layer * 0.028;
+    const mat = layer === 3 ? pageMat : pageEdgeMat;
+    const lp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 2.04 - layer * 0.02), mat);
+    lp.position.set(-0.74, yOff, 0);
+    lp.rotation.z = 0.22 - layer * 0.015;
+    const rp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 2.04 - layer * 0.02), mat);
+    rp.position.set(0.74, yOff, 0);
+    rp.rotation.z = -0.22 + layer * 0.015;
+    bookGroup.add(lp, rp);
+  }
 
-  // Glowing data particles emerging from pages
+  // Glowing cyan bookmark ribbon
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 2.35), ribbonMat);
+  ribbon.position.set(0.18, 0.16, 0.12);
+  ribbon.rotation.z = -0.18;
+  bookGroup.add(ribbon);
+
+  // Holographic data rings orbiting the book
+  const ring1 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.15, 0.014, 12, 96),
+    new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.45 })
+  );
+  ring1.rotation.x = Math.PI / 2.3;
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.45, 0.01, 12, 96),
+    new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.35 })
+  );
+  ring2.rotation.x = Math.PI / 3.1;
+  ring2.rotation.y = 0.4;
+
+  bookGroup.position.set(0, 0.15, 0);
+  bookGroup.rotation.x = 0.42;
+  scene.add(bookGroup, ring1, ring2);
+
+  // Rising glowing knowledge particles + deep starfield
   const isMobile = window.innerWidth < 768;
-  const particleCount = prefersReducedMotion() ? 40 : isMobile ? 90 : 220;
+  const particleCount = prefersReducedMotion() ? 60 : isMobile ? 120 : 280;
   const positions = new Float32Array(particleCount * 3);
+  const colors = new Float32Array(particleCount * 3);
+  const c1 = new THREE.Color(0x06b6d4);
+  const c2 = new THREE.Color(0x6366f1);
+  const c3 = new THREE.Color(0xa855f7);
+
   for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 5.2;
-    positions[i * 3 + 1] = Math.random() * 3.2 - 0.8;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 3.5;
+    positions[i * 3] = (Math.random() - 0.5) * 7.5;
+    positions[i * 3 + 1] = (Math.random() - 0.3) * 4.5;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 5.0;
+    const chosen = i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3;
+    colors[i * 3] = chosen.r;
+    colors[i * 3 + 1] = chosen.g;
+    colors[i * 3 + 2] = chosen.b;
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const pMat = new THREE.PointsMaterial({ color: 0x06b6d4, size: 0.055, transparent: true, opacity: 0.85 });
+  pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  const pMat = new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.85 });
   const particles = new THREE.Points(pGeo, pMat);
   scene.add(particles);
 
@@ -94,8 +144,8 @@ export function initHeroBookScene(containerId) {
 
   const onPointerMove = (e) => {
     const rect = container.getBoundingClientRect();
-    mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.6;
-    mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.4;
+    mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.55;
+    mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.35;
   };
   container.addEventListener("pointermove", onPointerMove);
 
@@ -109,10 +159,12 @@ export function initHeroBookScene(containerId) {
     if (!isVisible) return;
     if (!prefersReducedMotion()) {
       const t = time * 0.001;
-      bookGroup.position.y = Math.sin(t * 1.4) * 0.14;
-      bookGroup.rotation.y = Math.sin(t * 0.5) * 0.28 + mouseX;
-      bookGroup.rotation.x = 0.35 + mouseY * 0.5;
-      particles.rotation.y = t * 0.08;
+      bookGroup.position.y = 0.15 + Math.sin(t * 1.4) * 0.12;
+      bookGroup.rotation.y = Math.sin(t * 0.45) * 0.25 + mouseX;
+      bookGroup.rotation.x = 0.42 + mouseY * 0.4;
+      ring1.rotation.z = t * 0.22;
+      ring2.rotation.z = -t * 0.16;
+      particles.rotation.y = t * 0.06;
     }
     renderer.render(scene, camera);
   }
@@ -140,16 +192,20 @@ export function initHeroBookScene(containerId) {
 
 export function initKafkaPipelineScene(containerId, onNodeSelect) {
   const container = document.getElementById(containerId);
-  if (!container || typeof THREE === "undefined" || !isWebGLAvailable()) {
+  if (!container) return;
+  if (typeof THREE === "undefined" || !isWebGLAvailable()) {
+    container.innerHTML = `<div class="lx-empty-state">WebGL unavailable. See component breakdown below.</div>`;
     return;
   }
 
-  const width = container.clientWidth || 900;
-  const height = container.clientHeight || 360;
+  container.style.position = "relative";
+  const width = container.clientWidth || 960;
+  const height = container.clientHeight || 420;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-  camera.position.set(0, 1.5, 9.2);
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+  camera.position.set(0, 2.3, 10.2);
+  camera.lookAt(0, 0, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(width, height);
@@ -157,40 +213,92 @@ export function initKafkaPipelineScene(containerId, onNodeSelect) {
   container.innerHTML = "";
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  scene.add(new THREE.AmbientLight(0xe2e8f0, 0.85));
   const dir = new THREE.DirectionalLight(0xffffff, 1.2);
-  dir.position.set(4, 6, 5);
+  dir.position.set(4, 8, 6);
   scene.add(dir);
 
+  // Subtle floor grid for architectural depth
+  const grid = new THREE.GridHelper(16, 24, 0x334155, 0x1e293b);
+  grid.position.y = -1.35;
+  scene.add(grid);
+
   const nodes = [
-    { key: "sources", label: "Official Datasets & Live API", x: -4.2, color: 0x06b6d4 },
-    { key: "outbox", label: "PostgreSQL Outbox", x: -2.1, color: 0x6366f1 },
-    { key: "kafka", label: "Apache Kafka (KRaft Partitions)", x: 0, color: 0xa855f7 },
-    { key: "consumer", label: "Python Stream Consumers", x: 2.1, color: 0x10b981 },
-    { key: "analytics", label: "Analytics & ML Engine", x: 4.2, color: 0xf59e0b },
+    { key: "sources", label: "1. Datasets & FastAPI", sub: "Seattle / Princeton / Live Loans", pos: new THREE.Vector3(-5.2, 0.1, 0), color: 0x06b6d4 },
+    { key: "outbox", label: "2. PostgreSQL Outbox", sub: "ACID streaming.outbox_events", pos: new THREE.Vector3(-2.6, 0.1, 0), color: 0x6366f1 },
+    { key: "kafka", label: "3. Kafka KRaft Broker", sub: "3 Partitions (P0, P1, P2)", pos: new THREE.Vector3(0, 0.1, 0), color: 0xa855f7, isKafka: true },
+    { key: "consumer", label: "4. Stream Consumers", sub: "Idempotent Deduplication", pos: new THREE.Vector3(2.6, 0.1, 0), color: 0x10b981 },
+    { key: "analytics", label: "5. Analytics & 75:25 ML", sub: "PostgreSQL + Dashboards", pos: new THREE.Vector3(5.2, 0.1, 0), color: 0xf59e0b },
+    { key: "dlq", label: "Dead-Letter Topic", sub: "library.dead-letter.v1", pos: new THREE.Vector3(0, -1.05, 1.5), color: 0xef4444 },
   ];
 
-  const meshes = [];
+  const interactiveMeshes = [];
+  const labelLayer = document.createElement("div");
+  labelLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden;";
+  container.appendChild(labelLayer);
+
+  const labelEls = [];
+
   nodes.forEach((n) => {
-    const geo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
-    const mat = new THREE.MeshStandardMaterial({ color: n.color, roughness: 0.3, metalness: 0.3 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(n.x, 0, 0);
-    mesh.userData = n;
-    scene.add(mesh);
-    meshes.push(mesh);
+    const group = new THREE.Group();
+    group.position.copy(n.pos);
+
+    if (n.isKafka) {
+      // Render 3 distinct partition slabs inside Kafka cluster
+      [-0.42, 0, 0.42].forEach((zOff) => {
+        const slab = new THREE.Mesh(
+          new THREE.BoxGeometry(1.35, 0.28, 0.32),
+          new THREE.MeshStandardMaterial({ color: n.color, roughness: 0.25, metalness: 0.4 })
+        );
+        slab.position.set(0, 0, zOff);
+        slab.userData = n;
+        group.add(slab);
+        interactiveMeshes.push(slab);
+      });
+    } else {
+      const size = n.key === "dlq" ? [1.2, 0.45, 0.65] : [1.05, 0.85, 0.85];
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(...size),
+        new THREE.MeshStandardMaterial({ color: n.color, roughness: 0.3, metalness: 0.35 })
+      );
+      mesh.userData = n;
+      group.add(mesh);
+      interactiveMeshes.push(mesh);
+    }
+    scene.add(group);
+
+    const lbl = document.createElement("div");
+    lbl.style.cssText = "position:absolute;transform:translate(-50%,-100%);background:rgba(8,12,23,0.86);border:1px solid rgba(148,163,184,0.28);border-radius:8px;padding:4px 8px;color:#F8FAFC;font-size:11px;white-space:nowrap;text-align:center;";
+    lbl.innerHTML = `<strong>${n.label}</strong><div style="font-size:10px;color:#94A3B8;">${n.sub}</div>`;
+    labelLayer.appendChild(lbl);
+    labelEls.push({ el: lbl, worldPos: n.pos.clone().add(new THREE.Vector3(0, 0.72, 0)) });
   });
 
-  // Animated flowing event spheres
-  const pulseSpheres = [];
-  for (let i = 0; i < 6; i++) {
-    const s = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 12, 12),
+  // Curved connection pipelines between main stages + DLQ branch
+  const mainCurve = new THREE.CatmullRomCurve3(nodes.slice(0, 5).map((n) => n.pos));
+  const mainTube = new THREE.Mesh(
+    new THREE.TubeGeometry(mainCurve, 64, 0.045, 8, false),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+  );
+  scene.add(mainTube);
+
+  const dlqCurve = new THREE.CatmullRomCurve3([nodes[2].pos, nodes[5].pos]);
+  const dlqTube = new THREE.Mesh(
+    new THREE.TubeGeometry(dlqCurve, 20, 0.03, 8, false),
+    new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45 })
+  );
+  scene.add(dlqTube);
+
+  // Flowing event packets along the main pipeline curve
+  const packets = [];
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 12, 12),
       new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
     );
-    s.userData = { offset: i * 1.4 };
-    scene.add(s);
-    pulseSpheres.push(s);
+    p.userData = { t: i / 8 };
+    scene.add(p);
+    packets.push(p);
   }
 
   const raycaster = new THREE.Raycaster();
@@ -200,7 +308,7 @@ export function initKafkaPipelineScene(containerId, onNodeSelect) {
     pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(meshes);
+    const hits = raycaster.intersectObjects(interactiveMeshes);
     if (hits.length > 0 && onNodeSelect) {
       onNodeSelect(hits[0].object.userData);
     }
@@ -212,19 +320,32 @@ export function initKafkaPipelineScene(containerId, onNodeSelect) {
   });
   observer.observe(container);
 
-  function animate(t) {
+  function updateLabels() {
+    const w = container.clientWidth || width;
+    const h = container.clientHeight || height;
+    labelEls.forEach(({ el, worldPos }) => {
+      const projected = worldPos.clone().project(camera);
+      const x = (projected.x * 0.5 + 0.5) * w;
+      const y = (-projected.y * 0.5 + 0.5) * h;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    });
+  }
+
+  function animate(time) {
     requestAnimationFrame(animate);
     if (!isVisible) return;
     if (!prefersReducedMotion()) {
-      const sec = t * 0.001;
-      meshes.forEach((m, idx) => {
-        m.rotation.y = sec * 0.4 + idx * 0.3;
+      const dt = 0.0028;
+      packets.forEach((p) => {
+        p.userData.t = (p.userData.t + dt) % 1;
+        const pt = mainCurve.getPointAt(p.userData.t);
+        p.position.copy(pt);
       });
-      pulseSpheres.forEach((s) => {
-        const progress = ((sec * 1.3 + s.userData.offset) % 8.4) - 4.2;
-        s.position.set(progress, Math.sin(progress * 1.5) * 0.25, 0.7);
-      });
+      camera.position.x = Math.sin(time * 0.0003) * 0.45;
+      camera.lookAt(0, -0.1, 0);
     }
+    updateLabels();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);

@@ -177,8 +177,9 @@ def sync_dataset_manifest(db: Session) -> None:
 
 
 def seed_initial_catalog(db: Session) -> None:
-    """Seed operational books and physical copies using genuine official dataset titles."""
-    if db.scalar(select(Book.id).limit(1)) is not None:
+    """Seed 250+ operational books and physical copies using genuine official dataset titles."""
+    existing_count = db.query(Book.id).count()
+    if existing_count >= 200:
         return
 
     main_lib = db.scalar(select(Library).where(Library.code == "LIB-001"))
@@ -188,11 +189,12 @@ def seed_initial_catalog(db: Session) -> None:
     settings = get_settings()
     raw_dir = settings.dataset_dir_path
     seed_records: list[dict] = []
+    existing_titles = {t[0].lower() for t in db.query(Book.title).all()}
 
-    # 1. Extract top genuine titles from Seattle monthly checkouts if downloaded
+    # 1. Extract 180 diverse genuine titles from Seattle monthly checkouts if downloaded
     seattle_csv = raw_dir / "seattle_checkouts_monthly.csv"
     if seattle_csv.exists():
-        seen_titles: set[str] = set()
+        seen_titles: set[str] = set(existing_titles)
         with seattle_csv.open("r", encoding="utf-8", errors="replace", newline="") as f:
             reader = csv.DictReader(f)
             for row in reader:
@@ -217,13 +219,13 @@ def seed_initial_catalog(db: Session) -> None:
                         "material_type": (row.get("materialtype") or "BOOK").strip()[:32],
                         "category": category,
                         "subjects": subjects[:500],
-                        "description": f"Cataloged from Seattle Public Library circulation records. Subjects: {subjects[:240]}",
+                        "description": f"Cataloged from Seattle Public Library official circulation records. Subjects: {subjects[:240]}",
                     }
                 )
-                if len(seed_records) >= 30:
+                if len(seed_records) >= 180:
                     break
 
-    # 2. Extract genuine literary classics from Princeton Shakespeare & Co. if downloaded
+    # 2. Extract 70 genuine literary classics from Princeton Shakespeare & Co. if downloaded
     princeton_csv = raw_dir / "princeton_books.csv"
     if princeton_csv.exists():
         with princeton_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as f:
@@ -232,8 +234,9 @@ def seed_initial_catalog(db: Session) -> None:
             for row in reader:
                 title = (row.get("title") or "").strip()
                 author = (row.get("author") or "").strip()
-                if not title or not author:
+                if not title or not author or title.lower() in existing_titles:
                     continue
+                existing_titles.add(title.lower())
                 pub_year_raw = (row.get("year") or "").strip()
                 pub_year = int(pub_year_raw) if pub_year_raw.isdigit() else None
                 cat = (row.get("genre_category") or "Classic Literature").strip()[:120] or "Classic Literature"
@@ -251,11 +254,11 @@ def seed_initial_catalog(db: Session) -> None:
                     }
                 )
                 added_p += 1
-                if added_p >= 15:
+                if added_p >= 70:
                     break
 
     # 3. Minimal deterministic fallback only if raw datasets are absent (e.g., CI unit test env)
-    if not seed_records:
+    if not seed_records and existing_count == 0:
         seed_records = [
             {
                 "title": "Designing Data-Intensive Applications",
@@ -281,11 +284,12 @@ def seed_initial_catalog(db: Session) -> None:
             },
         ]
 
-    seen_isbns: set[str] = set()
-    author_cache: dict[str, Author] = {}
-    cat_cache: dict[str, Category] = {}
+    seen_isbns: set[str] = {i[0] for i in db.query(Book.isbn).filter(Book.isbn.isnot(None)).all()}
+    author_cache: dict[str, Author] = {a.name: a for a in db.scalars(select(Author)).all()}
+    cat_cache: dict[str, Category] = {c.name: c for c in db.scalars(select(Category)).all()}
 
-    for idx, rec in enumerate(seed_records, start=1):
+    start_idx = existing_count + 1
+    for idx, rec in enumerate(seed_records, start=start_idx):
         isbn = rec["isbn"]
         if isbn and isbn in seen_isbns:
             isbn = None
@@ -341,10 +345,40 @@ def seed_initial_catalog(db: Session) -> None:
     db.flush()
 
 
+def seed_initial_analytics(db: Session) -> None:
+    """Populate initial official analytics from downloaded datasets if analytics tables are empty."""
+    from backend.app.models.analytics import InstitutionalStatistic, MonthlyMetric
+    from data_engineering.adapters.official_adapters import (
+        ingest_india_library_stats,
+        iter_seattle_monthly_events,
+    )
+    from streaming.processors.event_processor import process_raw_message
+
+    settings = get_settings()
+    raw_dir = settings.dataset_dir_path
+
+    if db.scalar(select(InstitutionalStatistic.id).limit(1)) is None:
+        india_csv = raw_dir / "india_statewise_public_libraries.csv"
+        if india_csv.exists():
+            ingest_india_library_stats(db, india_csv)
+
+    if db.scalar(select(MonthlyMetric.year_month).limit(1)) is None:
+        seattle_csv = raw_dir / "seattle_checkouts_monthly.csv"
+        if seattle_csv.exists():
+            for _, evt in iter_seattle_monthly_events(seattle_csv, chunk_size=1000, row_limit=400):
+                process_raw_message(
+                    db=db,
+                    raw_bytes=evt.model_dump_json().encode("utf-8"),
+                    consumer_group="librix-seed-bootstrap",
+                    topic="library.historical.v1",
+                )
+
+
 def run_seed(db: Session) -> None:
     """Execute full idempotent seed sequence."""
     roles = seed_roles_and_settings(db)
     seed_users(db, roles)
     sync_dataset_manifest(db)
     seed_initial_catalog(db)
+    seed_initial_analytics(db)
     db.commit()

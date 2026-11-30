@@ -40,6 +40,15 @@
         <a href="/auth/register.html">Create student account</a>
         <a href="/auth/forgot-password.html">Forgot password?</a>
       </div>
+
+      <div style="margin-top:1.5rem;padding-top:1.1rem;border-top:1px solid var(--border-color);">
+        <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.6rem;">Quick Demo Sign-In</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button type="button" class="lx-btn lx-btn-outline lx-btn-sm demo-fill-btn" data-email="student@librix.local" data-pass="ChangeMe!LibriXStu2026">Student Demo</button>
+          <button type="button" class="lx-btn lx-btn-outline lx-btn-sm demo-fill-btn" data-email="librarian@librix.local" data-pass="ChangeMe!LibriXLib2026">Librarian Demo</button>
+          <button type="button" class="lx-btn lx-btn-outline lx-btn-sm demo-fill-btn" data-email="admin@librix.local" data-pass="ChangeMe!LibriX2026">Admin Demo</button>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -49,6 +58,13 @@
     import { redirectByRole } from "/js/auth.js";
 
     initTheme();
+
+    document.querySelectorAll(".demo-fill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("email").value = btn.dataset.email;
+        document.getElementById("password").value = btn.dataset.pass;
+      });
+    });
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();

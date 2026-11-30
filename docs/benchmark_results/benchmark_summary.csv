@@ -1,3 +1,4 @@
 events_tested,duration_seconds,processed_eps,p50_latency_ms,p95_latency_ms,p99_latency_ms,memory_rss_mb
 1000,1.4329,697.88,1.376,1.567,2.013,99.67
 5000,7.272,687.56,1.394,1.702,2.258,100.83
+5000,6.5915,758.56,1.287,1.453,1.624,100.73
