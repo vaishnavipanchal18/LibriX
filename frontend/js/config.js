@@ -7,8 +7,8 @@ export function getApiBaseUrl() {
     return window.LIBRIX_API_URL.replace(/\/$/, "");
   }
   const { protocol, hostname, port } = window.location;
-  // When served via Nginx on port 8080, /api is reverse-proxied directly to backend:8000
-  if (port === "8080") {
+  // When served via Nginx on port 8080 or directly by FastAPI on 8000-8010, use same-origin
+  if (port === "8080" || (Number(port) >= 8000 && Number(port) <= 8010)) {
     return "";
   }
   // Local dev fallback (e.g. python -m http.server on 5500/3000)
