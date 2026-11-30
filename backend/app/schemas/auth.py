@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(..., min_length=5, max_length=255)
     full_name: str = Field(..., min_length=2, max_length=200)
     password: str = Field(..., min_length=8, max_length=128)
     department: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean):
+            raise ValueError("Please enter a valid email address")
+        return clean
 
 
 class LoginRequest(BaseModel):

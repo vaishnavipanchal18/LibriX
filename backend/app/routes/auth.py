@@ -76,8 +76,8 @@ def register_student(req: RegisterRequest, request: Request, db: Session = Depen
         raise HTTPException(status_code=500, detail="Student role is not initialized")
 
     main_lib = db.scalar(select(Library).where(Library.code == "LIB-001"))
-    count = db.scalar(select(func.count(User.id))) or 0
-    member_code = f"STU-{count + 1001:04d}"
+    max_id = db.scalar(select(func.max(User.id))) or 0
+    member_code = f"STU-{max_id + 1001:04d}"
 
     user = User(
         library_id=main_lib.id if main_lib else None,

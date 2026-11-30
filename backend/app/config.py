@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     host: str = "0.0.0.0"
     port: int = 8000
-    cors_origins: str = "http://localhost:8080,http://127.0.0.1:8080,http://localhost:3000"
+    cors_origins: str = "http://localhost,http://127.0.0.1,http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080,http://localhost:3000"
 
     # Database
     database_url: str = "postgresql+psycopg://librix:librix_local_dev@localhost:5432/librix"
