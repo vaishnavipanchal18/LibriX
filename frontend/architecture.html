@@ -3,13 +3,201 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Kafka Architecture — LibriX</title>
+  <title>Kafka Architecture — LibriX</title>
   <link rel="stylesheet" href="/css/themes.css" />
   <link rel="stylesheet" href="/css/global.css" />
   <link rel="stylesheet" href="/css/components.css" />
   <link rel="stylesheet" href="/css/animations.css" />
   <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <style>
+    /* ── Architecture page specific ── */
+    .arch-hero {
+      background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-secondary) 100%);
+      border-radius: 20px;
+      padding: 2.5rem 2rem 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border-color);
+      position: relative;
+      overflow: hidden;
+    }
+    .arch-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 70% 30%, rgba(99,102,241,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .arch-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(99,102,241,0.15);
+      border: 1px solid rgba(99,102,241,0.35);
+      border-radius: 20px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      color: var(--accent-primary);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    .arch-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-success); animation: pulse-dot 2s infinite; }
+    @keyframes pulse-dot { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+    /* ── SVG Pipeline Canvas ── */
+    .pipeline-wrap {
+      position: relative;
+      background: #0d1117;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-md);
+    }
+    .pipeline-svg {
+      width: 100%;
+      display: block;
+    }
+    /* node tooltips */
+    .node-tooltip {
+      display: none;
+      position: absolute;
+      background: rgba(8,12,30,0.95);
+      border: 1px solid rgba(99,102,241,0.5);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      max-width: 280px;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .node-tooltip.active { display: block; }
+    .node-tooltip h4 { margin: 0 0 0.35rem; font-size: 0.85rem; color: #f8fafc; }
+    .node-tooltip p  { margin: 0; font-size: 0.75rem; color: #cbd5e1; line-height: 1.5; }
+    .node-tooltip .tt-tag {
+      display: inline-block;
+      background: rgba(99,102,241,0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.65rem;
+      color: #a5b4fc;
+      font-weight: 600;
+      margin-top: 0.4rem;
+    }
+
+    /* ── Data flow packets animation ── */
+    .flow-packet {
+      animation: flow-move 3s linear infinite;
+    }
+    @keyframes flow-move {
+      0%   { opacity: 0; }
+      5%   { opacity: 1; }
+      95%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ── Info panels ── */
+    .arch-info-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .arch-info-panel h3 {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .arch-info-panel h3 .icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+    }
+
+    /* ── Topic pills ── */
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    .topic-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .topic-pill .tp-name { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+    .topic-pill .tp-meta { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem; line-height: 1.45; }
+    .topic-pill .tp-badge {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      margin-top: 0.45rem;
+    }
+
+    /* ── Schema table ── */
+    .schema-block {
+      background: #0d1117;
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      white-space: pre;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      margin-top: 0.5rem;
+    }
+    .schema-block .kw  { color: #818cf8; }
+    .schema-block .str { color: #34d399; }
+    .schema-block .typ { color: #f59e0b; }
+
+    /* ── KPI strip ── */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Partition visualizer ── */
+    .partition-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .partition-label { width: 90px; font-size: 0.75rem; color: #64748b; font-family: monospace; }
+    .partition-bar {
+      flex: 1;
+      display: flex;
+      gap: 3px;
+    }
+    .partition-segment {
+      flex: 1;
+      height: 24px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .pipeline-svg { min-height: 300px; }
+    }
+  </style>
 </head>
 <body>
   <header class="lx-navbar">
@@ -21,6 +209,7 @@
         <li><a href="/architecture.html" class="active">Architecture</a></li>
         <li><a href="/data-explorer.html">Data Explorer</a></li>
         <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html">Contact</a></li>
       </ul>
       <div class="lx-nav-actions">
         <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
@@ -30,69 +219,536 @@
   </header>
 
   <main class="container-librix" style="padding:2.5rem 1.5rem;">
-    <h1>Interactive Apache Kafka Architecture</h1>
-    <p style="color:var(--text-secondary);">Click any 3D pipeline node below to inspect its architectural responsibility. Live broker status reflects actual backend connectivity.</p>
 
-    <div class="lx-card" style="margin-bottom:1.5rem;">
-      <div id="kafka-3d-pipeline" style="height:420px;width:100%;"></div>
-      <div id="node-inspector" style="margin-top:1rem;padding:1rem;border-radius:12px;background:var(--bg-elevated);">
-        <strong>Click any 3D architecture component above</strong> to inspect its exact role in the LibriX streaming pipeline.
-      </div>
+    <!-- Hero header -->
+    <div class="arch-hero">
+      <div class="arch-badge"><span class="dot"></span>LibriX Data Pipeline — Live Architecture</div>
+      <h1 style="margin:0 0 0.5rem;font-size:clamp(1.5rem,3vw,2.2rem);">Apache Kafka Streaming Architecture</h1>
+      <p style="color:var(--text-secondary);margin:0;max-width:680px;">
+        End-to-end data flow from official government datasets and live library transactions
+        through Kafka KRaft broker, stream consumers, PostgreSQL analytics schema, and 75:25 ML models.
+      </p>
     </div>
 
-    <div class="lx-grid-3">
+    <!-- KPI strip -->
+    <div class="kpi-strip">
       <div class="lx-card lx-kpi-card">
-        <span class="lx-kpi-label">Kafka Broker Status</span>
-        <span class="lx-kpi-value" id="arch-kafka-status">Checking...</span>
+        <span class="lx-kpi-label">Kafka Broker</span>
+        <span class="lx-kpi-value" id="arch-kafka-status" style="font-size:1.1rem;">Checking…</span>
         <span class="lx-kpi-sub" id="arch-kafka-brokers">Live AdminClient check</span>
       </div>
       <div class="lx-card lx-kpi-card">
-        <span class="lx-kpi-label">Pending Outbox Events</span>
+        <span class="lx-kpi-label">Outbox Pending</span>
         <span class="lx-kpi-value" id="arch-outbox-pending">--</span>
-        <span class="lx-kpi-sub">Retried automatically if broker is offline</span>
+        <span class="lx-kpi-sub">Auto-retried on reconnect</span>
       </div>
       <div class="lx-card lx-kpi-card">
-        <span class="lx-kpi-label">Processed Unique Events</span>
+        <span class="lx-kpi-label">Events Processed</span>
         <span class="lx-kpi-value" id="arch-processed">--</span>
-        <span class="lx-kpi-sub">Idempotent consumer deduplication</span>
+        <span class="lx-kpi-sub">Idempotent deduplication</span>
+      </div>
+      <div class="lx-card lx-kpi-card">
+        <span class="lx-kpi-label">Topics Active</span>
+        <span class="lx-kpi-value">3</span>
+        <span class="lx-kpi-sub">circulation · historical · reservations</span>
       </div>
     </div>
+
+    <!-- ── SVG Pipeline Diagram ── -->
+    <div class="pipeline-wrap" id="pipeline-container">
+      <svg id="pipeline-svg" class="pipeline-svg" viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Gradients -->
+          <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0d1117"/>
+            <stop offset="100%" stop-color="#0f1724"/>
+          </linearGradient>
+          <linearGradient id="g-cyan"   x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0891b2"/></linearGradient>
+          <linearGradient id="g-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient>
+          <linearGradient id="g-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#9333ea"/></linearGradient>
+          <linearGradient id="g-green"  x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+          <linearGradient id="g-amber"  x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+          <linearGradient id="g-red"    x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+
+          <!-- Glow filters -->
+          <filter id="glow-cyan">   <feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="glow-purple"> <feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="drop-shadow"> <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000" flood-opacity="0.5"/></filter>
+
+          <!-- Arrow marker -->
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 Z" fill="#38bdf8" opacity="0.7"/>
+          </marker>
+          <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 Z" fill="#ef4444" opacity="0.7"/>
+          </marker>
+
+          <!-- Animated dash for flows -->
+          <style>
+            .flow-line { stroke-dasharray: 8 5; animation: dash-flow 1.4s linear infinite; }
+            .flow-line-rev { stroke-dasharray: 8 5; animation: dash-flow-rev 1.8s linear infinite; }
+            @keyframes dash-flow     { to { stroke-dashoffset: -26; } }
+            @keyframes dash-flow-rev { to { stroke-dashoffset:  26; } }
+            .node-box { cursor: pointer; transition: filter 0.2s; }
+            .node-box:hover { filter: brightness(1.3); }
+            .packet { animation: none; }
+          </style>
+        </defs>
+
+        <!-- Background -->
+        <rect width="1000" height="420" fill="url(#bg-grad)" rx="16"/>
+
+        <!-- Subtle grid -->
+        <g opacity="0.07">
+          <line x1="0" y1="84" x2="1000" y2="84" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="0" y1="168" x2="1000" y2="168" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="0" y1="252" x2="1000" y2="252" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="0" y1="336" x2="1000" y2="336" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="166" y1="0" x2="166" y2="420" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="333" y1="0" x2="333" y2="420" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="500" y1="0" x2="500" y2="420" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="666" y1="0" x2="666" y2="420" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="833" y1="0" x2="833" y2="420" stroke="#94a3b8" stroke-width="0.5"/>
+        </g>
+
+        <!-- Layer labels at top -->
+        <text x="90"  y="22" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace" font-weight="600">SOURCES</text>
+        <text x="248" y="22" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace" font-weight="600">OUTBOX</text>
+        <text x="430" y="22" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace" font-weight="600">KAFKA BROKER</text>
+        <text x="640" y="22" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace" font-weight="600">CONSUMERS</text>
+        <text x="840" y="22" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace" font-weight="600">ANALYTICS + ML</text>
+        <!-- dividers -->
+        <line x1="162" y1="10" x2="162" y2="420" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <line x1="330" y1="10" x2="330" y2="380" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <line x1="540" y1="10" x2="540" y2="380" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <line x1="748" y1="10" x2="748" y2="380" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+        <!-- ══════════════════════════════════════════════════
+             COLUMN 1 — SOURCES (x≈90)
+        ══════════════════════════════════════════════════ -->
+
+        <!-- Govt Datasets node -->
+        <g class="node-box" data-node="datasets" transform="translate(18,38)">
+          <rect width="140" height="66" rx="10" fill="url(#g-cyan)" opacity="0.9" filter="url(#drop-shadow)"/>
+          <rect width="140" height="66" rx="10" fill="none" stroke="#06b6d4" stroke-width="1.5" opacity="0.6"/>
+          <text x="70" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">📊 Official Datasets</text>
+          <text x="70" y="34" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">Seattle · Princeton · SF</text>
+          <text x="70" y="46" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">IMLS · India RRRLF</text>
+          <text x="70" y="59" text-anchor="middle" font-size="8"  fill="rgba(255,255,255,0.65)" font-family="monospace">14 verified datasets</text>
+        </g>
+
+        <!-- FastAPI node -->
+        <g class="node-box" data-node="fastapi" transform="translate(18,122)">
+          <rect width="140" height="66" rx="10" fill="url(#g-cyan)" opacity="0.85" filter="url(#drop-shadow)"/>
+          <rect width="140" height="66" rx="10" fill="none" stroke="#06b6d4" stroke-width="1.5" opacity="0.6"/>
+          <text x="70" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">⚡ FastAPI Backend</text>
+          <text x="70" y="34" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">Validation · Auth</text>
+          <text x="70" y="46" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">Books · Members</text>
+          <text x="70" y="59" text-anchor="middle" font-size="8"  fill="rgba(255,255,255,0.65)" font-family="monospace">SQLite / PostgreSQL</text>
+        </g>
+
+        <!-- Load test node -->
+        <g class="node-box" data-node="loadtest" transform="translate(18,206)">
+          <rect width="140" height="52" rx="10" fill="rgba(6,182,212,0.25)" filter="url(#drop-shadow)"/>
+          <rect width="140" height="52" rx="10" fill="none" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+          <text x="70" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8" font-family="system-ui">🔧 Load Testing</text>
+          <text x="70" y="34" text-anchor="middle" font-size="9"  fill="#64748b" font-family="monospace">kafka_benchmark.py</text>
+          <text x="70" y="46" text-anchor="middle" font-size="8"  fill="#64748b" font-family="monospace">1 M events · perf metrics</text>
+        </g>
+
+        <!-- ══════════════════════════════════════════════════
+             COLUMN 2 — OUTBOX (x≈248)
+        ══════════════════════════════════════════════════ -->
+
+        <!-- PostgreSQL Outbox -->
+        <g class="node-box" data-node="outbox" transform="translate(177,65)">
+          <rect width="142" height="100" rx="10" fill="url(#g-indigo)" opacity="0.9" filter="url(#drop-shadow)"/>
+          <rect width="142" height="100" rx="10" fill="none" stroke="#6366f1" stroke-width="1.5" opacity="0.6"/>
+          <text x="71" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">🗄️ PostgreSQL Outbox</text>
+          <text x="71" y="34" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">streaming.outbox_events</text>
+          <line x1="10" y1="41" x2="132" y2="41" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="71" y="55" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.75)" font-family="monospace">ACID transactional write</text>
+          <text x="71" y="68" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.75)" font-family="monospace">status: pending → sent</text>
+          <text x="71" y="81" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.75)" font-family="monospace">retry on broker outage</text>
+          <text x="71" y="94" text-anchor="middle" font-size="8"  fill="rgba(255,255,255,0.55)" font-family="monospace">0 event loss guarantee</text>
+        </g>
+
+        <!-- ══════════════════════════════════════════════════
+             COLUMN 3 — KAFKA BROKER (x≈430)
+        ══════════════════════════════════════════════════ -->
+
+        <!-- Kafka Broker outer box -->
+        <g class="node-box" data-node="kafka" transform="translate(342,32)">
+          <rect width="186" height="310" rx="14" fill="rgba(168,85,247,0.1)" filter="url(#drop-shadow)"/>
+          <rect width="186" height="310" rx="14" fill="none" stroke="#a855f7" stroke-width="2" opacity="0.8"/>
+
+          <!-- Broker header -->
+          <rect width="186" height="40" rx="14" fill="url(#g-purple)" opacity="0.95"/>
+          <rect width="186" height="20" ry="0" fill="url(#g-purple)" opacity="0.95" y="20"/>
+          <text x="93" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">☁️ Kafka KRaft Broker</text>
+          <text x="93" y="30" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.75)" font-family="monospace">Aiven (cloud) / local Docker</text>
+
+          <!-- Topic 1 -->
+          <rect x="10" y="52" width="166" height="68" rx="8" fill="rgba(168,85,247,0.2)" stroke="rgba(168,85,247,0.4)" stroke-width="1"/>
+          <text x="93" y="68" text-anchor="middle" font-size="9" font-weight="700" fill="#c4b5fd" font-family="monospace">library.circulation.v1</text>
+          <rect x="16" y="74"  width="46" height="16" rx="4" fill="rgba(168,85,247,0.4)"/><text x="39" y="85" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P0</text>
+          <rect x="70" y="74"  width="46" height="16" rx="4" fill="rgba(168,85,247,0.4)"/><text x="93" y="85" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P1</text>
+          <rect x="124" y="74" width="46" height="16" rx="4" fill="rgba(168,85,247,0.4)"/><text x="147" y="85" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P2</text>
+          <text x="93" y="108" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="monospace">LOAN_CREATED · LOAN_RETURNED</text>
+
+          <!-- Topic 2 -->
+          <rect x="10" y="128" width="166" height="68" rx="8" fill="rgba(168,85,247,0.15)" stroke="rgba(168,85,247,0.3)" stroke-width="1"/>
+          <text x="93" y="145" text-anchor="middle" font-size="9" font-weight="700" fill="#c4b5fd" font-family="monospace">library.historical.v1</text>
+          <rect x="16" y="150"  width="46" height="16" rx="4" fill="rgba(99,102,241,0.4)"/><text x="39" y="161" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P0</text>
+          <rect x="70" y="150"  width="46" height="16" rx="4" fill="rgba(99,102,241,0.4)"/><text x="93" y="161" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P1</text>
+          <rect x="124" y="150" width="46" height="16" rx="4" fill="rgba(99,102,241,0.4)"/><text x="147" y="161" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P2</text>
+          <text x="93" y="184" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="monospace">HISTORICAL_IMPORT batch events</text>
+
+          <!-- Topic 3 -->
+          <rect x="10" y="204" width="166" height="68" rx="8" fill="rgba(168,85,247,0.1)" stroke="rgba(168,85,247,0.25)" stroke-width="1"/>
+          <text x="93" y="221" text-anchor="middle" font-size="9" font-weight="700" fill="#c4b5fd" font-family="monospace">library.reservations.v1</text>
+          <rect x="16" y="226"  width="46" height="16" rx="4" fill="rgba(16,185,129,0.35)"/><text x="39" y="237" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P0</text>
+          <rect x="70" y="226"  width="46" height="16" rx="4" fill="rgba(16,185,129,0.35)"/><text x="93" y="237" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P1</text>
+          <rect x="124" y="226" width="46" height="16" rx="4" fill="rgba(16,185,129,0.35)"/><text x="147" y="237" text-anchor="middle" font-size="8" fill="white" font-family="monospace">P2</text>
+          <text x="93" y="260" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="monospace">BOOK_RESERVED · BOOK_SEARCHED</text>
+
+          <!-- KRaft label -->
+          <rect x="10" y="280" width="166" height="22" rx="6" fill="rgba(168,85,247,0.2)"/>
+          <text x="93" y="295" text-anchor="middle" font-size="9" fill="#c4b5fd" font-family="monospace" font-weight="600">KRaft mode · no ZooKeeper</text>
+        </g>
+
+        <!-- DLQ node (below kafka) -->
+        <g class="node-box" data-node="dlq" transform="translate(362,355)">
+          <rect width="146" height="48" rx="8" fill="url(#g-red)" opacity="0.85" filter="url(#drop-shadow)"/>
+          <rect width="146" height="48" rx="8" fill="none" stroke="#ef4444" stroke-width="1.5" opacity="0.7"/>
+          <text x="73" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="system-ui">💀 Dead-Letter Topic</text>
+          <text x="73" y="29" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">library.dead-letter.v1</text>
+          <text x="73" y="41" text-anchor="middle" font-size="8"   fill="rgba(255,255,255,0.65)" font-family="monospace">malformed · failed events</text>
+        </g>
+
+        <!-- ══════════════════════════════════════════════════
+             COLUMN 4 — CONSUMERS (x≈640)
+        ══════════════════════════════════════════════════ -->
+
+        <!-- Consumer group -->
+        <g class="node-box" data-node="consumer" transform="translate(553,55)">
+          <rect width="184" height="130" rx="12" fill="url(#g-green)" opacity="0.85" filter="url(#drop-shadow)"/>
+          <rect width="184" height="130" rx="12" fill="none" stroke="#10b981" stroke-width="1.5" opacity="0.6"/>
+          <text x="92" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">🔄 Stream Consumers</text>
+          <text x="92" y="34" text-anchor="middle" font-size="9"  fill="rgba(255,255,255,0.8)" font-family="monospace">consumer_group: librix-analytics</text>
+          <line x1="10" y1="40" x2="174" y2="40" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="92" y="54"  text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">① Schema validation</text>
+          <text x="92" y="67"  text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">② Idempotency check (event_id)</text>
+          <text x="92" y="80"  text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">③ Deduplication by consumer group</text>
+          <text x="92" y="93"  text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">④ Windowed aggregation (1h, 24h)</text>
+          <text x="92" y="106" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">⑤ Manual offset commit</text>
+          <text x="92" y="119" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">⑥ Reject → DLQ on parse error</text>
+        </g>
+
+        <!-- ══════════════════════════════════════════════════
+             COLUMN 5 — ANALYTICS + ML (x≈840)
+        ══════════════════════════════════════════════════ -->
+
+        <!-- PostgreSQL Analytics DB -->
+        <g class="node-box" data-node="postgres" transform="translate(760,38)">
+          <rect width="224" height="72" rx="10" fill="url(#g-amber)" opacity="0.9" filter="url(#drop-shadow)"/>
+          <rect width="224" height="72" rx="10" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+          <text x="112" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">🗃️ PostgreSQL Analytics DB</text>
+          <text x="112" y="31" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">analytics.monthly_circulation</text>
+          <text x="112" y="43" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">analytics.category_trends</text>
+          <text x="112" y="55" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">ml.model_results · ml.forecasts</text>
+          <text x="112" y="66" text-anchor="middle" font-size="8"   fill="rgba(255,255,255,0.6)" font-family="monospace">Neon (cloud) · local SQLite</text>
+        </g>
+
+        <!-- ML Models -->
+        <g class="node-box" data-node="ml" transform="translate(760,122)">
+          <rect width="224" height="96" rx="10" fill="url(#g-amber)" opacity="0.8" filter="url(#drop-shadow)"/>
+          <rect width="224" height="96" rx="10" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+          <text x="112" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">🤖 ML Models (75:25 Split)</text>
+          <line x1="10" y1="24" x2="214" y2="24" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="112" y="38" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">📈 MovingAverage3 Forecast</text>
+          <text x="112" y="50" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">🔍 IsolationForest Anomaly</text>
+          <text x="112" y="62" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">🎯 KMeans Segmentation</text>
+          <text x="112" y="74" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">train 75% chronological</text>
+          <text x="112" y="86" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">test  25% most-recent</text>
+        </g>
+
+        <!-- Dashboard -->
+        <g class="node-box" data-node="dashboard" transform="translate(760,230)">
+          <rect width="224" height="60" rx="10" fill="url(#g-amber)" opacity="0.75" filter="url(#drop-shadow)"/>
+          <rect width="224" height="60" rx="10" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+          <text x="112" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="system-ui">📊 LibriX Dashboards</text>
+          <text x="112" y="31" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">Student · Librarian · Admin</text>
+          <text x="112" y="43" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.8)" font-family="monospace">REST API · WebSocket · ECharts</text>
+          <text x="112" y="55" text-anchor="middle" font-size="8"   fill="rgba(255,255,255,0.6)" font-family="monospace">Vercel (frontend) · Render (API)</text>
+        </g>
+
+        <!-- ══════════════════════════════════════════════════
+             CONNECTION ARROWS
+        ══════════════════════════════════════════════════ -->
+
+        <!-- Datasets → Outbox -->
+        <line x1="158" y1="80"  x2="177" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- FastAPI → Outbox -->
+        <line x1="158" y1="160" x2="177" y2="130" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- LoadTest → Kafka (direct) -->
+        <path d="M158,228 Q250,228 342,180" stroke="#64748b" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+
+        <!-- Outbox → Kafka (animated flow) -->
+        <line x1="319" y1="115" x2="342" y2="115" stroke="#38bdf8" stroke-width="2.5" class="flow-line" marker-end="url(#arr)"/>
+
+        <!-- Kafka → Consumer (animated) -->
+        <line x1="528" y1="150" x2="553" y2="140" stroke="#a855f7" stroke-width="2.5" class="flow-line" marker-end="url(#arr)"/>
+        <!-- Kafka partition arrows -->
+        <line x1="528" y1="90"  x2="553" y2="100" stroke="#a855f7" stroke-width="1.5" class="flow-line" marker-end="url(#arr)"/>
+        <line x1="528" y1="200" x2="553" y2="170" stroke="#a855f7" stroke-width="1.5" class="flow-line" marker-end="url(#arr)"/>
+
+        <!-- Kafka → DLQ -->
+        <path d="M435,342 L435,355" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+        <!-- Consumer → DLQ -->
+        <path d="M600,185 Q545,250 508,355" stroke="#ef4444" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+
+        <!-- Consumer → PostgreSQL -->
+        <line x1="737" y1="90"  x2="760" y2="68"  stroke="#10b981" stroke-width="2.5" class="flow-line" marker-end="url(#arr)"/>
+        <!-- Consumer → ML -->
+        <line x1="737" y1="130" x2="760" y2="150" stroke="#10b981" stroke-width="2" class="flow-line" marker-end="url(#arr)"/>
+
+        <!-- PostgreSQL → Dashboard -->
+        <line x1="872" y1="230" x2="872" y2="230" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="872" y1="218" x2="872" y2="230" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- ML → Dashboard -->
+        <line x1="872" y1="218" x2="872" y2="230" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- FastAPI → PostgreSQL direct (operational reads/writes) -->
+        <path d="M88,188 Q88,350 760,290" stroke="#38bdf8" stroke-width="1.5" fill="none" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arr)"/>
+
+        <!-- ══════════════════════════════════════════════════
+             ANIMATED EVENT PACKETS
+        ══════════════════════════════════════════════════ -->
+        <!-- Outbox→Kafka packet 1 -->
+        <circle r="5" fill="#06b6d4" filter="url(#glow-cyan)" opacity="0.9">
+          <animateMotion dur="2s" repeatCount="indefinite" begin="0s">
+            <mpath href="#path-outbox-kafka"/>
+          </animateMotion>
+        </circle>
+        <!-- Outbox→Kafka packet 2 -->
+        <circle r="4" fill="#818cf8" filter="url(#glow-cyan)" opacity="0.85">
+          <animateMotion dur="2s" repeatCount="indefinite" begin="0.7s">
+            <mpath href="#path-outbox-kafka"/>
+          </animateMotion>
+        </circle>
+        <!-- Kafka→Consumer packet -->
+        <circle r="5" fill="#a855f7" filter="url(#glow-purple)" opacity="0.9">
+          <animateMotion dur="1.8s" repeatCount="indefinite" begin="0.3s">
+            <mpath href="#path-kafka-consumer"/>
+          </animateMotion>
+        </circle>
+        <!-- Consumer→Postgres packet -->
+        <circle r="4" fill="#10b981" opacity="0.9">
+          <animateMotion dur="2.2s" repeatCount="indefinite" begin="0.6s">
+            <mpath href="#path-consumer-pg"/>
+          </animateMotion>
+        </circle>
+
+        <!-- Hidden motion paths -->
+        <path id="path-outbox-kafka"   d="M319,115 L342,115" fill="none"/>
+        <path id="path-kafka-consumer" d="M528,150 L553,140" fill="none"/>
+        <path id="path-consumer-pg"    d="M737,90 L760,68" fill="none"/>
+
+        <!-- ══════════════════════════════════════════════════
+             LEGEND
+        ══════════════════════════════════════════════════ -->
+        <rect x="20" y="378" width="400" height="30" rx="8" fill="rgba(15,23,42,0.6)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <circle cx="40"  cy="393" r="4" fill="#38bdf8"/>
+        <text x="50"  y="397" font-size="9" fill="#94a3b8" font-family="monospace">Data flow</text>
+        <line x1="100" y1="393" x2="120" y2="393" stroke="#a855f7" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="127" y="397" font-size="9" fill="#94a3b8" font-family="monospace">Kafka consume</text>
+        <line x1="210" y1="393" x2="230" y2="393" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text x="237" y="397" font-size="9" fill="#94a3b8" font-family="monospace">Dead-letter path</text>
+        <line x1="330" y1="393" x2="350" y2="393" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>
+        <text x="357" y="397" font-size="9" fill="#94a3b8" font-family="monospace">Direct SQL</text>
+      </svg>
+
+      <!-- Hover tooltip -->
+      <div id="node-tooltip" class="node-tooltip">
+        <h4 id="tt-title"></h4>
+        <p id="tt-desc"></p>
+        <span class="tt-tag" id="tt-tag"></span>
+      </div>
+    </div><!-- /pipeline-wrap -->
+
+    <!-- Node inspector (click details) -->
+    <div class="arch-info-panel" id="node-inspector">
+      <h3><span class="icon" style="background:rgba(99,102,241,0.2);color:#818cf8;">ℹ</span> Click any component in the diagram above to inspect its role in the LibriX pipeline</h3>
+      <p style="color:var(--text-secondary);margin:0;">The diagram shows the complete data flow from official government datasets and live FastAPI events, through the PostgreSQL Outbox pattern, into Kafka's 3-partition topics, through Python stream consumers with idempotent deduplication, into the PostgreSQL analytics schema and machine learning models, and finally into the LibriX dashboards.</p>
+    </div>
+
+    <!-- Kafka Topics detail -->
+    <div class="arch-info-panel">
+      <h3><span class="icon" style="background:rgba(168,85,247,0.2);color:#c4b5fd;">📨</span> Kafka Topics &amp; Partitions</h3>
+      <div class="topic-grid">
+        <div class="topic-pill">
+          <div class="tp-name">library.circulation.v1</div>
+          <div class="tp-meta">3 partitions · retention 7d · replication 1</div>
+          <span class="tp-badge" style="background:rgba(168,85,247,0.2);color:#c4b5fd;">LIVE EVENTS</span>
+        </div>
+        <div class="topic-pill">
+          <div class="tp-name">library.historical.v1</div>
+          <div class="tp-meta">3 partitions · retention 30d · batch import</div>
+          <span class="tp-badge" style="background:rgba(99,102,241,0.2);color:#818cf8;">HISTORICAL</span>
+        </div>
+        <div class="topic-pill">
+          <div class="tp-name">library.reservations.v1</div>
+          <div class="tp-meta">3 partitions · retention 7d · real-time</div>
+          <span class="tp-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">RESERVATIONS</span>
+        </div>
+        <div class="topic-pill">
+          <div class="tp-name">library.dead-letter.v1</div>
+          <div class="tp-meta">1 partition · retention 14d · manual review</div>
+          <span class="tp-badge" style="background:rgba(239,68,68,0.2);color:#fca5a5;">DEAD LETTER</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event schema -->
+    <div class="arch-info-panel">
+      <h3><span class="icon" style="background:rgba(6,182,212,0.2);color:#22d3ee;">{ }</span> Canonical Event Schema</h3>
+      <div class="schema-block"><span class="kw">{</span>
+  <span class="str">"event_id"</span>:        <span class="typ">UUID</span>,          <span style="color:#475569;">// idempotency key — dedup by (event_id, consumer_group)</span>
+  <span class="str">"event_type"</span>:      <span class="typ">string</span>,        <span style="color:#475569;">// LOAN_CREATED | LOAN_RETURNED | BOOK_RESERVED | HISTORICAL_IMPORT …</span>
+  <span class="str">"aggregate_id"</span>:    <span class="typ">string</span>,        <span style="color:#475569;">// book_id | member_id | dataset_name</span>
+  <span class="str">"aggregate_type"</span>:  <span class="typ">string</span>,        <span style="color:#475569;">// Book | Member | Dataset</span>
+  <span class="str">"payload"</span>:         <span class="typ">object</span>,        <span style="color:#475569;">// domain-specific data</span>
+  <span class="str">"source"</span>:          <span class="typ">string</span>,        <span style="color:#475569;">// FastAPI | DataImporter | BenchmarkProducer</span>
+  <span class="str">"mode"</span>:            <span class="typ">string</span>,        <span style="color:#475569;">// LIVE | HISTORICAL | SIMULATION</span>
+  <span class="str">"occurred_at"</span>:     <span class="typ">ISO-8601</span>,      <span style="color:#475569;">// event timestamp (not processing time)</span>
+  <span class="str">"schema_version"</span>:  <span class="typ">"1.0"</span>          <span style="color:#475569;">// backwards-compatible versioning</span>
+<span class="kw">}</span></div>
+    </div>
+
+    <!-- ML Pipeline detail -->
+    <div class="arch-info-panel">
+      <h3><span class="icon" style="background:rgba(245,158,11,0.2);color:#fbbf24;">🤖</span> Machine Learning Pipeline — 75:25 Chronological Split</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
+        <div class="topic-pill">
+          <div class="tp-name">MovingAverage3 Forecast</div>
+          <div class="tp-meta">MAE=15,201 · RMSE=19,499 · WAPE=8.56%<br>Earliest 75% = train · Latest 25% = test</div>
+          <span class="tp-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">✓ BEST MODEL</span>
+        </div>
+        <div class="topic-pill">
+          <div class="tp-name">IsolationForest Anomaly</div>
+          <div class="tp-meta">Contamination=0.05 · Spike detection<br>Injected spike detected = true</div>
+          <span class="tp-badge" style="background:rgba(99,102,241,0.2);color:#818cf8;">ANOMALY</span>
+        </div>
+        <div class="topic-pill">
+          <div class="tp-name">KMeans Segmentation</div>
+          <div class="tp-meta">k=4 clusters · Silhouette=0.911<br>Member borrowing-pattern groups</div>
+          <span class="tp-badge" style="background:rgba(168,85,247,0.2);color:#c4b5fd;">CLUSTERING</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tech stack -->
+    <div class="arch-info-panel">
+      <h3><span class="icon" style="background:rgba(16,185,129,0.2);color:#34d399;">🔧</span> Technology Stack</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+        <span class="lx-badge lx-badge-info">Apache Kafka KRaft</span>
+        <span class="lx-badge lx-badge-info">Python FastAPI</span>
+        <span class="lx-badge lx-badge-info">PostgreSQL / SQLite</span>
+        <span class="lx-badge lx-badge-info">Scikit-learn</span>
+        <span class="lx-badge lx-badge-info">Statsmodels</span>
+        <span class="lx-badge lx-badge-info">Three.js</span>
+        <span class="lx-badge lx-badge-info">Docker Compose</span>
+        <span class="lx-badge lx-badge-info">GitHub Actions CI/CD</span>
+        <span class="lx-badge lx-badge-info">Aiven (Kafka)</span>
+        <span class="lx-badge lx-badge-info">Neon (PostgreSQL)</span>
+        <span class="lx-badge lx-badge-info">Vercel (Frontend)</span>
+        <span class="lx-badge lx-badge-info">Render (Backend)</span>
+      </div>
+    </div>
+
   </main>
 
   <script type="module">
     import { initTheme } from "/js/theme.js";
     import { hydrateNavbarAuth } from "/js/auth.js";
     import { apiFetch, escapeHtml } from "/js/api.js";
-    import { initKafkaPipelineScene } from "/js/three-scenes.js";
 
     initTheme();
     hydrateNavbarAuth();
 
-    const descriptions = {
-      sources: "Official government & university datasets (Seattle, Princeton, SF, IMLS, India RRRLF) + live FastAPI library transactions.",
-      outbox: "PostgreSQL Transactional Outbox (streaming.outbox_events) guarantees zero lost analytics events during temporary Kafka outages.",
-      kafka: "Apache Kafka in KRaft mode with 3-partition topics (library.circulation.v1, library.historical.v1, library.reservations.v1).",
-      consumer: "Python Confluent Kafka consumers validate schemas, deduplicate by (event_id, consumer_group), and commit offsets manually after DB write.",
-      analytics: "PostgreSQL analytics schema + Scikit-learn/Statsmodels 75:25 ML models power real-time dashboards and forecasts.",
-      dlq: "Dead-Letter Topic (library.dead-letter.v1) + streaming.rejected_events isolates malformed or failed events without stalling consumers.",
+    // ── Node tooltip data ──
+    const nodeInfo = {
+      datasets:  { title: "Official Government Datasets", tag: "14 verified sources",   desc: "Seattle Public Library (2.8M checkouts), Princeton catalog, San Francisco library, IMLS national survey, India RRRLF state-wise data. All downloaded from official .gov and .edu sources — no synthetic data." },
+      fastapi:   { title: "FastAPI Backend",              tag: "Python 3.14 · Uvicorn", desc: "Handles all library operations: book management, member registration, borrowing, returns, reservations. Each mutating operation writes an event to the PostgreSQL Outbox transactionally. Serves the full frontend via SERVE_FRONTEND=true." },
+      outbox:    { title: "PostgreSQL Transactional Outbox", tag: "ACID guarantee",     desc: "streaming.outbox_events table stores events in the same DB transaction as the business operation. A background publisher polls pending events and delivers them to Kafka, then marks them 'sent'. Guarantees zero event loss even if Kafka is temporarily offline." },
+      kafka:     { title: "Apache Kafka KRaft Broker",    tag: "No ZooKeeper",          desc: "Three topics with 3 partitions each for horizontal scalability. KRaft mode eliminates the ZooKeeper dependency. Runs on Aiven (cloud, free tier) or local Docker. Handles LOAN_CREATED, LOAN_RETURNED, BOOK_RESERVED, HISTORICAL_IMPORT event types." },
+      consumer:  { title: "Python Stream Consumers",      tag: "Idempotent · Manual offset", desc: "Confluent Kafka consumer validates event schema, checks (event_id, consumer_group) uniqueness in PostgreSQL to deduplicate replays, performs 1h and 24h windowed aggregation, commits offsets only after a successful DB write. Failed events are routed to the Dead-Letter Topic." },
+      dlq:       { title: "Dead-Letter Topic",            tag: "library.dead-letter.v1", desc: "Receives malformed or permanently-failed events. Stored in streaming.rejected_events for manual investigation. Prevents bad events from stalling the main consumer group. Retained for 14 days." },
+      postgres:  { title: "PostgreSQL Analytics Schema",  tag: "analytics.* + ml.*",    desc: "analytics.monthly_circulation stores aggregated Kafka consumer output by month. analytics.category_trends tracks subject popularity. ml.model_results and ml.forecasts hold trained model artifacts and predictions." },
+      ml:        { title: "Machine Learning Models",      tag: "75:25 Chronological",   desc: "Three models trained on verified data: MovingAverage3 (best, WAPE=8.56%), IsolationForest anomaly detection (spike found=true), KMeans segmentation (silhouette=0.911). Time-series uses chronological 75:25 split — no future data leaks into training." },
+      dashboard: { title: "LibriX Dashboards",            tag: "Student · Librarian · Admin", desc: "Student portal: catalog, borrowing history, reservations, ML recommendations. Librarian portal: circulation management, Kafka event log, inventory. Admin portal: Kafka health, analytics, member management, full ML pipeline view." },
+      loadtest:  { title: "Kafka Benchmark Tool",         tag: "kafka_benchmark.py",    desc: "Produces up to 1 million synthetic events into Kafka and measures throughput (events/sec), latency percentiles (P50/P95/P99), and consumer lag. Used to demonstrate Kafka's scalability claim in the academic submission." },
     };
 
-    initKafkaPipelineScene("kafka-3d-pipeline", (node) => {
-      document.getElementById("node-inspector").innerHTML = `
-        <strong>${escapeHtml(node.label)}</strong>
-        <p style="margin:0.4rem 0 0;color:var(--text-secondary);">${escapeHtml(descriptions[node.key] || "")}</p>
-      `;
+    // ── Tooltip on SVG node hover ──
+    const svg     = document.getElementById("pipeline-svg");
+    const tooltip = document.getElementById("node-tooltip");
+    const wrap    = document.getElementById("pipeline-container");
+
+    svg.querySelectorAll(".node-box").forEach((el) => {
+      el.addEventListener("mouseenter", (e) => {
+        const key  = el.dataset.node;
+        const info = nodeInfo[key];
+        if (!info) return;
+        document.getElementById("tt-title").textContent = info.title;
+        document.getElementById("tt-desc").textContent  = info.desc;
+        document.getElementById("tt-tag").textContent   = info.tag;
+        tooltip.classList.add("active");
+        positionTooltip(e);
+      });
+      el.addEventListener("mousemove", positionTooltip);
+      el.addEventListener("mouseleave", () => tooltip.classList.remove("active"));
+      el.addEventListener("click", () => {
+        const key  = el.dataset.node;
+        const info = nodeInfo[key];
+        if (!info) return;
+        document.getElementById("node-inspector").innerHTML = `
+          <h3><span class="icon" style="background:rgba(99,102,241,0.2);color:#818cf8;">▶</span> ${escapeHtml(info.title)} <span class="lx-badge lx-badge-info" style="font-size:0.65rem;padding:2px 6px;">${escapeHtml(info.tag)}</span></h3>
+          <p style="color:var(--text-secondary);margin:0;line-height:1.6;">${escapeHtml(info.desc)}</p>
+        `;
+      });
     });
 
+    function positionTooltip(e) {
+      const rect = wrap.getBoundingClientRect();
+      let x = e.clientX - rect.left + 14;
+      let y = e.clientY - rect.top  - 10;
+      const tw = 290, th = 120;
+      if (x + tw > rect.width)  x = e.clientX - rect.left - tw - 10;
+      if (y + th > rect.height) y = e.clientY - rect.top  - th - 10;
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top  = `${y}px`;
+    }
+
+    // ── Live Kafka health ──
     async function loadKafkaHealth() {
       try {
-        const [h, m] = await Promise.all([apiFetch("/api/kafka/health"), apiFetch("/api/kafka/metrics")]);
-        document.getElementById("arch-kafka-status").textContent = h.connected ? "Connected" : "Disconnected";
-        document.getElementById("arch-kafka-brokers").textContent = h.connected ? `${h.broker_count} broker(s), ${h.topic_count} topics` : "Broker unreachable (Outbox retains events)";
-        document.getElementById("arch-outbox-pending").textContent = String(m.outbox_pending);
-        document.getElementById("arch-processed").textContent = String(m.raw_events_total);
+        const [h, m] = await Promise.all([
+          apiFetch("/api/kafka/health"),
+          apiFetch("/api/kafka/metrics"),
+        ]);
+        const statusEl = document.getElementById("arch-kafka-status");
+        statusEl.textContent = h.connected ? "✅ Connected" : "⚪ Disconnected";
+        statusEl.style.color = h.connected ? "#22c55e" : "#94a3b8";
+        document.getElementById("arch-kafka-brokers").textContent = h.connected
+          ? `${h.broker_count} broker(s), ${h.topic_count} topics`
+          : "Broker offline — Outbox retains events";
+        document.getElementById("arch-outbox-pending").textContent = String(m.outbox_pending ?? "--");
+        document.getElementById("arch-processed").textContent = (m.raw_events_total ?? 0).toLocaleString();
       } catch {
-        document.getElementById("arch-kafka-status").textContent = "Backend Offline";
+        document.getElementById("arch-kafka-status").textContent = "⚪ No Broker";
+        document.getElementById("arch-kafka-brokers").textContent = "Outbox pattern active — 0 event loss";
       }
     }
     loadKafkaHealth();

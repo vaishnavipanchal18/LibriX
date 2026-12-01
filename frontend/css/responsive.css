@@ -33,7 +33,15 @@
     background: var(--bg-secondary);
     padding: 1rem 1.5rem;
     border-bottom: 1px solid var(--border-color);
+    z-index: 99;
   }
+  .lx-mobile-toggle {
+    display: inline-flex !important;
+  }
+}
+
+.lx-mobile-toggle {
+  display: none;
 }
 
 @media (max-width: 640px) {

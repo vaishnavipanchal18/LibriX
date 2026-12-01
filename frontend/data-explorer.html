@@ -20,6 +20,7 @@
         <li><a href="/architecture.html">Architecture</a></li>
         <li><a href="/data-explorer.html" class="active">Data Explorer</a></li>
         <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html">Contact</a></li>
       </ul>
       <div class="lx-nav-actions">
         <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
@@ -93,28 +94,43 @@
           apiFetch("/api/analytics/institutions?country=India"),
           apiFetch("/api/datasets"),
         ]);
-        renderTrendChart(document.getElementById("trend-chart"), trends.series, `${mode} Checkouts`);
+
+        // Aggregate multi-type series by period for trend chart
+        const periodMap = {};
+        (trends.series || []).forEach((p) => {
+          if (!periodMap[p.period]) periodMap[p.period] = { period: p.period, total_quantity: 0 };
+          periodMap[p.period].total_quantity += (p.total_quantity || 0);
+        });
+        const aggregatedSeries = Object.values(periodMap).sort((a, b) => a.period.localeCompare(b.period));
+
+        renderTrendChart(document.getElementById("trend-chart"), aggregatedSeries, `${mode} Monthly Checkouts`);
         renderCategoryChart(document.getElementById("category-chart"), cats);
         renderForecastChart(document.getElementById("forecast-chart"), forecast);
         renderIndiaStateChart(document.getElementById("india-chart"), india);
 
-        document.getElementById("datasets-tbody").innerHTML = datasets
-          .map(
-            (d) => `<tr>
-              <td><a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">${escapeHtml(d.name)}</a></td>
-              <td>${escapeHtml(d.publisher)}</td>
-              <td>${escapeHtml(d.reporting_period || "-")}</td>
-              <td class="font-mono">${(d.verified_row_count || 0).toLocaleString()}</td>
-              <td>${escapeHtml(d.license)}</td>
-            </tr>`
-          )
-          .join("");
+        const tbody = document.getElementById("datasets-tbody");
+        if (!datasets || !datasets.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);">No datasets registered yet.</td></tr>`;
+        } else {
+          tbody.innerHTML = datasets
+            .map(
+              (d) => `<tr>
+                <td><a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">${escapeHtml(d.name)}</a></td>
+                <td>${escapeHtml(d.publisher)}</td>
+                <td>${escapeHtml(d.reporting_period || "-")}</td>
+                <td class="font-mono">${(d.verified_row_count || 0).toLocaleString()}</td>
+                <td>${escapeHtml(d.license)}</td>
+              </tr>`
+            )
+            .join("");
+        }
       } catch (err) {
-        console.error(err);
+        console.error("Data Explorer load error:", err);
       }
     }
 
     document.getElementById("mode-select").addEventListener("change", loadExplorer);
+    window.addEventListener("librix:themechange", loadExplorer);
     loadExplorer();
   </script>
 </body>

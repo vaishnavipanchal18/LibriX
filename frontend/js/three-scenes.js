@@ -27,113 +27,175 @@ export function initHeroBookScene(containerId) {
     return;
   }
 
-  const width = container.clientWidth || 560;
-  const height = container.clientHeight || 460;
+  const width  = container.clientWidth  || 560;
+  const height = container.clientHeight || 480;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-  camera.position.set(0, 1.35, 5.8);
+  const scene  = new THREE.Scene();
+  // Deep space background gradient via fog
+  scene.background = new THREE.Color(0x060d1f);
+  scene.fog = new THREE.FogExp2(0x060d1f, 0.045);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 120);
+  camera.position.set(0, 1.4, 6.2);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(width, height);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
   container.innerHTML = "";
   container.appendChild(renderer.domElement);
 
-  // Lighting
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
-  const keyLight = new THREE.PointLight(0x6366f1, 2.8, 25);
-  keyLight.position.set(3.5, 4.5, 4.5);
+  // ── Lighting ──────────────────────────────────────────────
+  scene.add(new THREE.AmbientLight(0x1a2040, 1.2));
+
+  const keyLight = new THREE.PointLight(0x6366f1, 5.5, 18);
+  keyLight.position.set(3.5, 5, 4.5);
+  keyLight.castShadow = true;
   scene.add(keyLight);
-  const cyanLight = new THREE.PointLight(0x06b6d4, 2.4, 25);
-  cyanLight.position.set(-3.5, 1.5, 3.5);
+
+  const cyanLight = new THREE.PointLight(0x06b6d4, 4.5, 18);
+  cyanLight.position.set(-4, 2, 3.5);
   scene.add(cyanLight);
-  const rimLight = new THREE.PointLight(0xa855f7, 1.6, 20);
-  rimLight.position.set(0, -2.5, -3);
+
+  const rimLight = new THREE.PointLight(0xa855f7, 3.0, 20);
+  rimLight.position.set(0, -3, -4);
   scene.add(rimLight);
 
-  // Realistic layered open book centered in hero
-  const bookGroup = new THREE.Group();
-  const coverMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.35, metalness: 0.4 });
-  const spineMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.4, metalness: 0.5 });
-  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
-  const pageEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 });
-  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.45 });
+  const fillLight = new THREE.PointLight(0x0ea5e9, 2.5, 15);
+  fillLight.position.set(0, 4, 2);
+  scene.add(fillLight);
 
-  // Spine
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.18, 16), spineMat);
+  // ── Open Book Group ───────────────────────────────────────
+  const bookGroup = new THREE.Group();
+
+  const coverMat    = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.28, metalness: 0.65, envMapIntensity: 1.2 });
+  const coverGlowMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.3,  metalness: 0.5, emissive: 0x1e1b4b, emissiveIntensity: 0.3 });
+  const spineMat    = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.7 });
+  const pageMat     = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 });
+  const pageEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.95 });
+  const ribbonMat   = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 1.2, metalness: 0.3 });
+  const goldMat     = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.2 });
+
+  // Spine cylinder
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.3, 20), spineMat);
   spine.rotation.x = Math.PI / 2;
-  spine.position.set(0, -0.05, 0);
+  spine.position.set(0, -0.06, 0);
+  spine.castShadow = true;
   bookGroup.add(spine);
 
-  // Left & right covers
-  const leftCover = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.07, 2.18), coverMat);
-  leftCover.position.set(-0.78, 0.02, 0);
-  leftCover.rotation.z = 0.22;
-  const rightCover = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.07, 2.18), coverMat);
-  rightCover.position.set(0.78, 0.02, 0);
-  rightCover.rotation.z = -0.22;
+  // Left cover (open, spread)
+  const leftCover = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.075, 2.3), coverMat);
+  leftCover.position.set(-0.84, 0.02, 0);
+  leftCover.rotation.z = 0.24;
+  leftCover.castShadow = true;
+  leftCover.receiveShadow = true;
+
+  // Right cover
+  const rightCover = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.075, 2.3), coverGlowMat);
+  rightCover.position.set(0.84, 0.02, 0);
+  rightCover.rotation.z = -0.24;
+  rightCover.castShadow = true;
   bookGroup.add(leftCover, rightCover);
 
-  // Layered page stacks for realistic thickness
-  for (let layer = 0; layer < 4; layer++) {
-    const w = 1.44 - layer * 0.03;
-    const yOff = 0.08 + layer * 0.028;
-    const mat = layer === 3 ? pageMat : pageEdgeMat;
-    const lp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 2.04 - layer * 0.02), mat);
-    lp.position.set(-0.74, yOff, 0);
-    lp.rotation.z = 0.22 - layer * 0.015;
-    const rp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 2.04 - layer * 0.02), mat);
-    rp.position.set(0.74, yOff, 0);
-    rp.rotation.z = -0.22 + layer * 0.015;
+  // Page stacks (4 layers each side)
+  for (let layer = 0; layer < 5; layer++) {
+    const w    = 1.52 - layer * 0.025;
+    const yOff = 0.09 + layer * 0.03;
+    const mat  = layer >= 3 ? pageMat : pageEdgeMat;
+    const zSz  = 2.14 - layer * 0.02;
+
+    const lp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.022, zSz), mat);
+    lp.position.set(-0.78, yOff, 0);
+    lp.rotation.z = 0.24 - layer * 0.012;
+    const rp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.022, zSz), mat);
+    rp.position.set(0.78, yOff, 0);
+    rp.rotation.z = -0.24 + layer * 0.012;
     bookGroup.add(lp, rp);
   }
 
+  // Gold clasp / binding detail
+  [-0.65, 0.65].forEach((x) => {
+    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), goldMat);
+    clasp.position.set(x, 0.22, 1.1);
+    bookGroup.add(clasp);
+  });
+
   // Glowing cyan bookmark ribbon
-  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 2.35), ribbonMat);
-  ribbon.position.set(0.18, 0.16, 0.12);
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 2.5), ribbonMat);
+  ribbon.position.set(0.2, 0.18, 0.1);
   ribbon.rotation.z = -0.18;
   bookGroup.add(ribbon);
 
-  // Holographic data rings orbiting the book
-  const ring1 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.15, 0.014, 12, 96),
-    new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.45 })
-  );
-  ring1.rotation.x = Math.PI / 2.3;
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.45, 0.01, 12, 96),
-    new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.35 })
-  );
-  ring2.rotation.x = Math.PI / 3.1;
-  ring2.rotation.y = 0.4;
+  bookGroup.position.set(0, 0.1, 0);
+  bookGroup.rotation.x = 0.4;
+  bookGroup.castShadow = true;
+  scene.add(bookGroup);
 
-  bookGroup.position.set(0, 0.15, 0);
-  bookGroup.rotation.x = 0.42;
-  scene.add(bookGroup, ring1, ring2);
+  // ── Holographic Data Rings ────────────────────────────────
+  const rings = [];
+  const ringDefs = [
+    { r: 2.3,  t: 0.016, color: 0x06b6d4, opacity: 0.55, rx: Math.PI / 2.2, ry: 0 },
+    { r: 2.65, t: 0.011, color: 0xa855f7, opacity: 0.40, rx: Math.PI / 3.0, ry: 0.5 },
+    { r: 3.0,  t: 0.008, color: 0x6366f1, opacity: 0.25, rx: Math.PI / 4.0, ry: -0.3 },
+  ];
+  ringDefs.forEach((def) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(def.r, def.t, 14, 120),
+      new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: def.opacity })
+    );
+    ring.rotation.x = def.rx;
+    ring.rotation.y = def.ry;
+    scene.add(ring);
+    rings.push(ring);
+  });
 
-  // Rising glowing knowledge particles + deep starfield
+  // ── Floating Data-Node Spheres ────────────────────────────
+  const nodeDefs = [
+    { pos: [-2.4, 1.6, -0.5], color: 0x06b6d4, r: 0.14 },
+    { pos: [ 2.6, 0.9, -0.3], color: 0xa855f7, r: 0.11 },
+    { pos: [-1.5,-1.2,  0.4], color: 0x10b981, r: 0.10 },
+    { pos: [ 1.8, 2.0,  0.6], color: 0xf59e0b, r: 0.09 },
+    { pos: [-3.0, 0.2, -0.8], color: 0x6366f1, r: 0.08 },
+    { pos: [ 0.5,-2.0, -0.5], color: 0xef4444, r: 0.07 },
+  ];
+  const dataNodes = nodeDefs.map(({ pos, color, r }) => {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(r, 16, 16),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.5, metalness: 0.3 })
+    );
+    mesh.position.set(...pos);
+    mesh.userData.baseY = pos[1];
+    mesh.userData.phase = Math.random() * Math.PI * 2;
+    scene.add(mesh);
+    return mesh;
+  });
+
+  // Connecting lines from book to data nodes
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.18 });
+  dataNodes.forEach((node) => {
+    const pts = [new THREE.Vector3(0, 0.15, 0), node.position.clone()];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    scene.add(new THREE.Line(geo, lineMat));
+  });
+
+  // ── Particle Field ────────────────────────────────────────
   const isMobile = window.innerWidth < 768;
-  const particleCount = prefersReducedMotion() ? 60 : isMobile ? 120 : 280;
-  const positions = new Float32Array(particleCount * 3);
-  const colors = new Float32Array(particleCount * 3);
-  const c1 = new THREE.Color(0x06b6d4);
-  const c2 = new THREE.Color(0x6366f1);
-  const c3 = new THREE.Color(0xa855f7);
+  const pCount   = prefersReducedMotion() ? 80 : isMobile ? 180 : 380;
+  const pPos     = new Float32Array(pCount * 3);
+  const pColors  = new Float32Array(pCount * 3);
+  const palette  = [new THREE.Color(0x06b6d4), new THREE.Color(0x6366f1), new THREE.Color(0xa855f7), new THREE.Color(0x0ea5e9)];
 
-  for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 7.5;
-    positions[i * 3 + 1] = (Math.random() - 0.3) * 4.5;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 5.0;
-    const chosen = i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3;
-    colors[i * 3] = chosen.r;
-    colors[i * 3 + 1] = chosen.g;
-    colors[i * 3 + 2] = chosen.b;
+  for (let i = 0; i < pCount; i++) {
+    pPos[i * 3]     = (Math.random() - 0.5) * 10;
+    pPos[i * 3 + 1] = (Math.random() - 0.5) * 7;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 8;
+    const col = palette[i % palette.length];
+    pColors[i * 3] = col.r; pColors[i * 3 + 1] = col.g; pColors[i * 3 + 2] = col.b;
   }
   const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const pMat = new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.85 });
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute("color",    new THREE.BufferAttribute(pColors, 3));
+  const pMat     = new THREE.PointsMaterial({ size: 0.06, vertexColors: true, transparent: true, opacity: 0.9 });
   const particles = new THREE.Points(pGeo, pMat);
   scene.add(particles);
 
@@ -159,12 +221,29 @@ export function initHeroBookScene(containerId) {
     if (!isVisible) return;
     if (!prefersReducedMotion()) {
       const t = time * 0.001;
-      bookGroup.position.y = 0.15 + Math.sin(t * 1.4) * 0.12;
-      bookGroup.rotation.y = Math.sin(t * 0.45) * 0.25 + mouseX;
-      bookGroup.rotation.x = 0.42 + mouseY * 0.4;
-      ring1.rotation.z = t * 0.22;
-      ring2.rotation.z = -t * 0.16;
-      particles.rotation.y = t * 0.06;
+      // Book floating + mouse parallax
+      bookGroup.position.y = 0.1 + Math.sin(t * 1.3) * 0.14;
+      bookGroup.rotation.y = Math.sin(t * 0.4) * 0.3 + mouseX * 0.8;
+      bookGroup.rotation.x = 0.4 + mouseY * 0.35;
+
+      // Rings orbit at different speeds
+      rings[0].rotation.z =  t * 0.24;
+      rings[1].rotation.z = -t * 0.17;
+      rings[2].rotation.z =  t * 0.11;
+
+      // Data nodes bob independently
+      dataNodes.forEach((node) => {
+        node.position.y = node.userData.baseY + Math.sin(t * 1.1 + node.userData.phase) * 0.12;
+        node.rotation.y = t * 0.5;
+      });
+
+      // Particles slow drift
+      particles.rotation.y =  t * 0.055;
+      particles.rotation.x =  t * 0.018;
+
+      // Key light orbit for dynamic shadows
+      keyLight.position.x = Math.sin(t * 0.3) * 4;
+      keyLight.position.z = Math.cos(t * 0.3) * 4;
     }
     renderer.render(scene, camera);
   }
@@ -172,7 +251,7 @@ export function initHeroBookScene(containerId) {
 
   const onResize = () => {
     const w = container.clientWidth || 560;
-    const h = container.clientHeight || 460;
+    const h = container.clientHeight || 480;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

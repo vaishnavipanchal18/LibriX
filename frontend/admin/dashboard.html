@@ -179,7 +179,8 @@
 
   <script type="module">
     import { initTheme } from "/js/theme.js";
-    import { apiFetch, escapeHtml, showToast } from "/js/api.js";
+    import { getApiBaseUrl } from "/js/config.js";
+    import { apiFetch, escapeHtml, getAccessToken, showToast } from "/js/api.js";
     import { logoutUser, requireRolePage } from "/js/auth.js";
     import { connectLiveSocket } from "/js/websocket.js";
     import { renderTrendChart, renderCategoryChart, renderForecastChart, renderIndiaStateChart } from "/js/charts.js";
@@ -196,6 +197,8 @@
         document.querySelectorAll(".lx-panel-section").forEach((s) => s.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        // Ensure ECharts inside previously hidden tabs resize to visible container width
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
       });
     });
 
@@ -204,8 +207,28 @@
       e.target.textContent = streamPaused ? "Resume Stream" : "Pause Stream";
     });
 
-    document.getElementById("export-csv-btn").addEventListener("click", () => {
-      window.open("/api/reports/export.csv?mode=HISTORICAL", "_blank");
+    document.getElementById("export-csv-btn").addEventListener("click", async () => {
+      try {
+        const token = getAccessToken();
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const resp = await fetch(`${getApiBaseUrl()}/api/reports/export.csv?mode=HISTORICAL`, {
+          headers,
+          credentials: "include",
+        });
+        if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "librix_report_historical.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Exported historical analytics CSV", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
     });
 
     async function initAdmin() {
@@ -311,22 +334,38 @@
         .map((a) => `<tr><td>${escapeHtml(a.action)}</td><td>${escapeHtml(a.entity_type || "-")} #${escapeHtml(a.entity_id || "")}</td><td>${new Date(a.created_at).toLocaleString()}</td></tr>`)
         .join("");
 
-      // WebSocket live event stream
+      function renderEventsConsole(evts) {
+        if (streamPaused) return;
+        const box = document.getElementById("live-console");
+        box.innerHTML = evts.length
+          ? evts.map((e) => `<div class="lx-console-line">[${escapeHtml(e.source_mode)}] <strong>${escapeHtml(e.event_type)}</strong> topic=${escapeHtml(e.topic || "-")} qty=${e.quantity} id=${escapeHtml(e.event_id)}</div>`).join("")
+          : `<div class="lx-console-line">No events ingested yet.</div>`;
+      }
+
+      renderEventsConsole(kfMetrics.recent_events || []);
+
+      // WebSocket live event stream with metrics polling fallback
       connectLiveSocket(
         "/ws/events",
-        (data) => {
-          if (streamPaused) return;
-          const box = document.getElementById("live-console");
-          const evts = data.events || [];
-          box.innerHTML = evts.length
-            ? evts.map((e) => `<div class="lx-console-line">[${escapeHtml(e.source_mode)}] <strong>${escapeHtml(e.event_type)}</strong> topic=${escapeHtml(e.topic || "-")} qty=${e.quantity} id=${escapeHtml(e.event_id)}</div>`).join("")
-            : `<div class="lx-console-line">No events ingested yet.</div>`;
-        },
+        (data) => renderEventsConsole(data.events || []),
         (st) => {
           const badge = document.getElementById("ws-status-badge");
           badge.textContent = st === "connected" ? "WS: Live" : "WS: Polling";
+        },
+        async () => {
+          try {
+            const latest = await apiFetch("/api/kafka/metrics");
+            renderEventsConsole(latest.recent_events || []);
+          } catch {}
         }
       );
+
+      window.addEventListener("librix:themechange", () => {
+        renderTrendChart(document.getElementById("adm-trend-chart"), trends.series, "Historical Checkouts");
+        renderCategoryChart(document.getElementById("adm-cat-chart"), cats);
+        renderIndiaStateChart(document.getElementById("adm-india-chart"), india);
+        renderForecastChart(document.getElementById("adm-forecast-chart"), forecast);
+      });
     }
 
     document.getElementById("replay-form").addEventListener("submit", async (e) => {

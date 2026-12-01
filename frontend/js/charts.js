@@ -14,8 +14,30 @@ function getChartThemeColors() {
   };
 }
 
+function getOrCreateChart(el) {
+  if (!el || typeof echarts === "undefined") return null;
+  const existing = echarts.getInstanceByDom(el);
+  if (existing) {
+    existing.dispose();
+  }
+  el.innerHTML = "";
+  const chart = echarts.init(el);
+  if (!el._lxResizeBound) {
+    window.addEventListener("resize", () => {
+      const inst = echarts.getInstanceByDom(el);
+      if (inst) inst.resize();
+    });
+    el._lxResizeBound = true;
+  }
+  return chart;
+}
+
 export function renderEmptyChartState(el, message = "No processed data available yet for this filter.") {
   if (!el) return;
+  if (typeof echarts !== "undefined") {
+    const existing = echarts.getInstanceByDom(el);
+    if (existing) existing.dispose();
+  }
   el.innerHTML = `<div class="lx-empty-state">${message}</div>`;
 }
 
@@ -25,14 +47,29 @@ export function renderTrendChart(el, points, title = "Circulation Trend") {
     renderEmptyChartState(el);
     return;
   }
+  // Aggregate across material types per period if raw multi-series points are passed
+  const periodMap = {};
+  for (const p of points) {
+    if (!p || !p.period) continue;
+    periodMap[p.period] = (periodMap[p.period] || 0) + (Number(p.total_quantity) || 0);
+  }
+  const aggregated = Object.keys(periodMap)
+    .sort((a, b) => a.localeCompare(b))
+    .map((period) => ({ period, total_quantity: periodMap[period] }));
+
+  if (!aggregated.length) {
+    renderEmptyChartState(el);
+    return;
+  }
+
   const c = getChartThemeColors();
-  const chart = echarts.init(el);
+  const chart = getOrCreateChart(el);
   chart.setOption({
     tooltip: { trigger: "axis" },
-    grid: { left: 55, right: 20, top: 36, bottom: 42 },
+    grid: { left: 60, right: 20, top: 36, bottom: 42 },
     xAxis: {
       type: "category",
-      data: points.map((p) => p.period),
+      data: aggregated.map((p) => p.period),
       axisLabel: { color: c.text },
     },
     yAxis: {
@@ -45,7 +82,7 @@ export function renderTrendChart(el, points, title = "Circulation Trend") {
         name: title,
         type: "line",
         smooth: true,
-        data: points.map((p) => p.total_quantity),
+        data: aggregated.map((p) => p.total_quantity),
         lineStyle: { color: c.primary, width: 3 },
         itemStyle: { color: c.live },
         areaStyle: {
@@ -57,7 +94,6 @@ export function renderTrendChart(el, points, title = "Circulation Trend") {
       },
     ],
   });
-  window.addEventListener("resize", () => chart.resize());
 }
 
 export function renderCategoryChart(el, rows) {
@@ -67,7 +103,7 @@ export function renderCategoryChart(el, rows) {
     return;
   }
   const c = getChartThemeColors();
-  const chart = echarts.init(el);
+  const chart = getOrCreateChart(el);
   const top = rows.slice(0, 10);
   chart.setOption({
     tooltip: { trigger: "axis" },
@@ -87,7 +123,6 @@ export function renderCategoryChart(el, rows) {
       },
     ],
   });
-  window.addEventListener("resize", () => chart.resize());
 }
 
 export function renderForecastChart(el, report) {
@@ -109,7 +144,7 @@ export function renderForecastChart(el, report) {
     ...report.future_forecasts.map((p) => p.predicted_value),
   ];
 
-  const chart = echarts.init(el);
+  const chart = getOrCreateChart(el);
   chart.setOption({
     tooltip: { trigger: "axis" },
     legend: { data: ["Actual (25% Test)", "Predicted (25% Test)", "Future Forecast (1-6 mo)"], textStyle: { color: c.text } },
@@ -122,7 +157,6 @@ export function renderForecastChart(el, report) {
       { name: "Future Forecast (1-6 mo)", type: "line", data: futurePredSeries, lineStyle: { color: c.secondary, width: 2.5 }, itemStyle: { color: c.secondary } },
     ],
   });
-  window.addEventListener("resize", () => chart.resize());
 }
 
 export function renderIndiaStateChart(el, rows) {
@@ -133,7 +167,7 @@ export function renderIndiaStateChart(el, rows) {
     return;
   }
   const c = getChartThemeColors();
-  const chart = echarts.init(el);
+  const chart = getOrCreateChart(el);
   chart.setOption({
     tooltip: { trigger: "axis" },
     grid: { left: 150, right: 24, top: 24, bottom: 32 },
@@ -152,5 +186,4 @@ export function renderIndiaStateChart(el, rows) {
       },
     ],
   });
-  window.addEventListener("resize", () => chart.resize());
 }

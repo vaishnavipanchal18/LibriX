@@ -20,6 +20,7 @@
         <li><a href="/architecture.html">Architecture</a></li>
         <li><a href="/data-explorer.html">Data Explorer</a></li>
         <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html">Contact</a></li>
       </ul>
       <div class="lx-nav-actions">
         <button id="theme-toggle-btn" class="lx-btn lx-btn-outline lx-btn-sm" type="button">Light Mode</button>
@@ -77,6 +78,7 @@
           </label>
           <div style="display:flex;gap:0.5rem;">
             <button type="submit" class="lx-btn lx-btn-primary" style="flex:1;">Search</button>
+            <button type="button" id="reset-filters-btn" class="lx-btn lx-btn-outline">Reset</button>
             <button type="button" id="toggle-view-btn" class="lx-btn lx-btn-outline">List</button>
           </div>
         </div>
@@ -187,6 +189,13 @@
 
     document.getElementById("filter-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      loadBooks(1);
+    });
+    ["category", "material_type", "sort", "available_only"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => loadBooks(1));
+    });
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      document.getElementById("filter-form").reset();
       loadBooks(1);
     });
     document.getElementById("toggle-view-btn").addEventListener("click", (e) => {
